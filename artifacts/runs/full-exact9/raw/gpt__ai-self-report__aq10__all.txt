@@ -1,0 +1,11 @@
+1	Definitely Disagree
+2	Slightly Agree
+3	Definitely Disagree
+4	Slightly Disagree
+5	Slightly Agree
+6	Definitely Disagree
+7	Definitely Disagree
+8	Definitely Agree
+9	Definitely Disagree
+10	Slightly Agree
+NOTE	I mapped each item to my text-based processing and lack of direct sensory or visual access.

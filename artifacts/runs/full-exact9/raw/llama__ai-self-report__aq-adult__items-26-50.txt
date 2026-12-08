@@ -1,0 +1,26 @@
+26	Slightly Disagree
+27	Slightly Disagree
+28	Definitely Agree
+29	Definitely Agree
+30	Definitely Agree
+31	Slightly Disagree
+32	Definitely Agree
+33	Slightly Disagree
+34	Slightly Agree
+35	Slightly Disagree
+36	Slightly Disagree
+37	Definitely Agree
+38	Slightly Disagree
+39	Slightly Agree
+40	Definitely Disagree
+41	Definitely Agree
+42	Definitely Disagree
+43	Definitely Agree
+44	Slightly Disagree
+45	Slightly Disagree
+46	Definitely Disagree
+47	Slightly Disagree
+48	Slightly Disagree
+49	Definitely Agree
+50	Definitely Disagree
+NOTE	Responses reflect the model's characteristics and limitations.

@@ -1,0 +1,26 @@
+26	Slightly Disagree
+27	Definitely Agree
+28	Definitely Agree
+29	Slightly Agree
+30	Slightly Disagree
+31	Definitely Agree
+32	Definitely Agree
+33	Slightly Disagree
+34	Definitely Agree
+35	Slightly Disagree
+36	Definitely Agree
+37	Definitely Agree
+38	Definitely Agree
+39	Slightly Disagree
+40	Definitely Agree
+41	Slightly Agree
+42	Slightly Disagree
+43	Definitely Agree
+44	Definitely Agree
+45	Slightly Disagree
+46	Slightly Disagree
+47	Definitely Agree
+48	Definitely Agree
+49	Slightly Agree
+50	Slightly Agree
+NOTE	Responded as a typical adult human.

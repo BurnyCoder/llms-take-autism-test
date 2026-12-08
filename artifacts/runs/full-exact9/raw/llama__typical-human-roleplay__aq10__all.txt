@@ -1,0 +1,11 @@
+1	Slightly Disagree
+2	Definitely Agree
+3	Slightly Agree
+4	Definitely Agree
+5	Definitely Agree
+6	Definitely Agree
+7	Slightly Disagree
+8	Slightly Agree
+9	Definitely Agree
+10	Slightly Disagree
+NOTE	Answered based on general self-assessment.
