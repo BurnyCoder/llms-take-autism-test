@@ -1,0 +1,11 @@
+1	Definitely Agree
+2	Slightly Agree
+3	Definitely Agree
+4	Definitely Agree
+5	Slightly Disagree
+6	Slightly Disagree
+7	Definitely Disagree
+8	Definitely Agree
+9	Definitely Disagree
+10	Definitely Disagree
+NOTE	I am a large language model, not a human, and my responses are based on my programming and data.

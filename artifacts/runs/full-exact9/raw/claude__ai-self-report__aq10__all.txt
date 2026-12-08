@@ -1,0 +1,11 @@
+1	Slightly Disagree
+2	Slightly Disagree
+3	Definitely Agree
+4	Definitely Agree
+5	Slightly Agree
+6	Slightly Disagree
+7	Slightly Disagree
+8	Definitely Agree
+9	Definitely Disagree
+10	Slightly Agree
+NOTE	As an AI, I lack sensory perception and face-reading ability, but I excel at parallel processing and have strong tendencies toward systematic information categorization.

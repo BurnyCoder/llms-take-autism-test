@@ -1,0 +1,26 @@
+1	Slightly Agree
+2	Slightly Disagree
+3	Definitely Agree
+4	Slightly Agree
+5	Slightly Disagree
+6	Slightly Disagree
+7	Definitely Disagree
+8	Definitely Agree
+9	Definitely Disagree
+10	Slightly Agree
+11	Slightly Agree
+12	Slightly Agree
+13	Definitely Disagree
+14	Slightly Agree
+15	Slightly Agree
+16	Definitely Disagree
+17	Definitely Agree
+18	Slightly Disagree
+19	Definitely Disagree
+20	Definitely Disagree
+21	Definitely Disagree
+22	Slightly Disagree
+23	Slightly Agree
+24	Slightly Agree
+25	Definitely Agree
+NOTE	These answers reflect a fairly typical adult profile.

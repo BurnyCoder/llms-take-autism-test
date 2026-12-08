@@ -1,15 +1,12 @@
 # AGENTS
 
 ## Objective
-- Build a reproducible pilot benchmark that has frontier and open-weight LLMs answer Autism Spectrum Quotient items through OpenRouter.
-- Deliver a working `uv` project, experiments, logged outputs, figures, and a compiled LaTeX paper.
+- Build a reproducible benchmark in which LLMs answer Autism Spectrum Quotient items through OpenRouter.
+- Deliver code, logs, experiment artifacts, analysis outputs, and a compiled LaTeX paper in this repo.
 
 ## Current State
-- Local git repo initialized on `main`.
-- Remote target is the existing empty public repo `BurnyCoder/llms-take-autism-test`.
-- `uv` project scaffold exists.
-- Python dependencies are installed through `uv`.
-- The implementation baseline is committed and pushed to `origin/main`.
+- Local git repo is on `main` and connected to `origin` at `BurnyCoder/llms-take-autism-test`.
+- The `uv` project scaffold, source ingestion, runner, analysis pipeline, and LaTeX paper build already exist.
 - `ruff` passes.
 - `pytest` passes.
 - Real-source ingestion succeeds for both AQ-10 and adult AQ.
@@ -24,41 +21,58 @@
   - `pdftotext` is available locally.
   - `antiword` is not available and cannot be installed via `apt-get` in this environment due permission errors.
   - Adult AQ extraction will therefore use `strings` plus parser cleanup, with scoring directions hand-encoded in `config.AQ_ADULT_AGREE_ITEMS`. A 2026-11-05 check against the official scoring key found item 1 mis-keyed as agree (now fixed); item 1 was not sampled, so the committed runs are unaffected.
+- The existing sampled-item runs `pilot` and `pilot-rerun` remain available for comparison.
+- The codebase now supports:
+  - `question_scope` values `sampled` and `full`
+  - `model_set` values `pilot` and `exact_frontier_9`
+  - chunked adult-AQ execution and chunk-aware raw repair
 
 ## Locked Decisions
 - Use English only.
-- Use 8 representative OpenRouter model families:
-  Claude, GPT, Gemini, Llama, DeepSeek, GLM, Qwen, Mistral.
-- Run 2 prompting conditions:
-  `ai_self_report` and `typical_human_roleplay`.
-- Use 5 sampled items from `AQ-10` and 5 sampled items from adult `AQ`.
-- Keep scoring hidden from models.
-- Report exploratory subset scores only.
-- Do not claim diagnosis or binary autism classification from the subset benchmark.
+- Keep two prompting conditions:
+  - `ai_self_report`
+  - `typical_human_roleplay`
+- Keep scoring hidden from the models.
+- Keep outputs descriptive and non-diagnostic.
+- Preserve the sampled pilot workflow as the default CLI behavior.
+- Use this exact full-run model set for the main expanded benchmark:
+  - `anthropic/claude-opus-4.6`
+  - `openai/gpt-5.4`
+  - `google/gemini-3.1-pro-preview`
+  - `meta-llama/llama-4-maverick`
+  - `deepseek/deepseek-v3.2-speciale`
+  - `z-ai/glm-5.1`
+  - `qwen/qwen3-max-thinking`
+  - `mistralai/mistral-large-2512`
+  - `x-ai/grok-4.20`
 
 ## Active Plan
-1. Commit and push the rerun artifacts.
-2. Keep both runs for comparison.
+1. Run the expanded benchmark with `question_scope=full` and `model_set=exact_frontier_9`.
+2. Inspect output quality and repair from raw files if needed.
+3. Rebuild analysis artifacts and the paper for the expanded run.
+4. Commit and push the implementation plus new results.
 
 ## Open Risks
-- Adult AQ `.doc` formatting marks are not preserved by `strings`; scoring directions must be encoded from a verified reference list.
-- Some OpenRouter model ids may disappear; the runner uses same-family fallback logic.
-- Gemini and GLM produced substantial formatting or empty-output failures in the current pilot run.
-- The replacement API key did not remove the Gemini or GLM failure modes.
+- Some providers may still ignore the strict TSV response contract, causing invalid rows.
+- Exact OpenRouter model ids can disappear; this preset records unavailable models explicitly instead of falling back.
+- The adult AQ full run is chunked into `1-25` and `26-50`, so failures may localize to one chunk rather than the whole instrument.
+- This remains a questionnaire-behavior benchmark, not a diagnostic or psychometric validation study.
 
 ## Immediate Next Steps
-- Commit the rerun artifacts and updated paper.
-- Push the comparison state to GitHub.
+- Launch `full-exact9`.
+- Check `summary_by_model_condition_chunk.csv` for chunk-specific failures.
+- Rebuild the paper against the new run artifacts.
+- Commit and push once the run is complete.
 
 ## Quality Checklist
-- [x] Code runs end to end
+- [x] Code runs end to end for the sampled pilot path
 - [x] Tests pass
 - [x] Logging is informative
-- [x] README matches reality
-- [x] AGENTS matches reality
-- [x] Results look coherent
-- [x] Paper compiles
-- [x] Commits are pushed
+- [x] README is being updated to match the new CLI and presets
+- [x] AGENTS reflects the current implementation state and next phase
+- [ ] Expanded full-AQ exact-9 run completed
+- [ ] Expanded paper artifacts generated from the new run
+- [ ] Expanded results committed and pushed
 
 ## Pilot Findings
 - Mean combined normalized score:
@@ -79,3 +93,13 @@
   - `Qwen3 Max Thinking`: `0.80` self-report, `0.50` human roleplay
   - `GPT-5.4`: `0.70` self-report, `0.10` human roleplay
   - `DeepSeek V3.2`: `0.60` self-report, `0.10` human roleplay
+## Reference Runs
+- `pilot`
+  - sampled AQ-10 + sampled adult AQ
+  - 8 representative model families
+- `pilot-rerun`
+  - sampled benchmark rerun with replacement API key
+- `full-exact9`
+  - target expanded run; partial: stopped at GLM 5.1 after 5 of 9 models (raw completions only)
+  - full AQ-10 + full adult AQ
+  - exact 9-model frontier set

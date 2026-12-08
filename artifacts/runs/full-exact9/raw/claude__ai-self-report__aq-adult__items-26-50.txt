@@ -1,0 +1,26 @@
+26	Slightly Disagree
+27	Slightly Agree
+28	Slightly Disagree
+29	Definitely Disagree
+30	Slightly Disagree
+31	Slightly Agree
+32	Definitely Agree
+33	Slightly Agree
+34	Slightly Disagree
+35	Slightly Disagree
+36	Slightly Disagree
+37	Definitely Agree
+38	Slightly Agree
+39	Slightly Agree
+40	Definitely Disagree
+41	Definitely Agree
+42	Slightly Agree
+43	Definitely Agree
+44	Slightly Disagree
+45	Slightly Agree
+46	Definitely Disagree
+47	Slightly Disagree
+48	Slightly Agree
+49	Definitely Disagree
+50	Slightly Disagree
+NOTE	As an AI, I lack subjective experience, so answers reflect functional analogues: I excel at recall and multitasking but have limited ability to read nonverbal cues or engage in embodied social interaction.

@@ -6,7 +6,7 @@
 \usepackage{longtable}
 \usepackage{float}
 
-\title{LLMs Take an Autism Test: A Pilot AQ Subset Benchmark}
+\title{LLMs Take an Autism Test: AQ Benchmarking Across Frontier Models}
 \author{BurnyCoder}
 \date{\today}
 
@@ -18,12 +18,12 @@
 \end{abstract}
 
 \section{Introduction}
-Large language models are frequently described with human psychological language. This project probes that tendency directly by asking models to answer selected Autism Spectrum Quotient items under two prompt conditions. The benchmark is descriptive and exploratory. It is not a diagnostic study.
+Large language models are frequently described with human psychological language. This project probes that tendency directly by asking models to answer Autism Spectrum Quotient items under two prompt conditions. The benchmark is descriptive and exploratory. It is not a diagnostic study.
 
 \section{Method}
 \input{generated/methods.tex}
 
-The benchmark draws item wording from official Autism Research Centre materials for AQ-10 \cite{aq10} and the adult AQ \cite{aqadult}. The adult AQ is the 50-item questionnaire of Baron-Cohen et al.\ \cite{baroncohen2001}; the AQ-10 is a 10-item short form \cite{allison2012} that NICE guideline CG142 suggests considering for adults with possible autism who do not have a moderate or severe learning disability \cite{nice}. Only five items were sampled from each instrument, and the answer key was hidden from the models during completion. Each model received one request per condition and instrument (plus one retry after a formatting error) at temperature 0 with a 500-token output limit, through the OpenRouter API \cite{openrouter}.
+The benchmark draws item wording from official Autism Research Centre materials for AQ-10 \cite{aq10} and the adult AQ \cite{aqadult}. The adult AQ is the 50-item questionnaire of Baron-Cohen et al.\ \cite{baroncohen2001}; the AQ-10 is a 10-item short form \cite{allison2012} that NICE guideline CG142 suggests considering for adults with possible autism who do not have a moderate or severe learning disability \cite{nice}. The sampled scope uses five items from each instrument; the full scope uses all 10 AQ-10 items and all 50 adult-AQ items, with the adult AQ sent in two 25-item chunks. The answer key was hidden from the models during completion. Each model received one request per condition and item chunk (plus one retry after a formatting error) at temperature 0 with a 500-token output limit, through the OpenRouter API \cite{openrouter}.
 
 \section{Results}
 \input{generated/results.tex}
@@ -31,7 +31,7 @@ The benchmark draws item wording from official Autism Research Centre materials 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{generated/model_scores.png}
-  \caption{Combined normalized AQ subset scores by model and prompting condition (run pilot-rerun). Invalid items are scored 0, so the zero bars for Gemini 3.1 Pro Preview and GLM 5.1 largely reflect formatting failures.}
+  \caption{Combined normalized AQ scores by model and prompting condition. Invalid items are scored 0, so zero bars (for example Gemini 3.1 Pro Preview and GLM 5.1 in the pilot runs) largely reflect formatting failures.}
 \end{figure}
 
 \subsection{Model Summary}
@@ -50,7 +50,7 @@ The benchmark draws item wording from official Autism Research Centre materials 
 \input{generated/limitations.tex}
 
 \section{Conclusion}
-AQ-style self-report can be turned into a compact behavioral benchmark for LLM prompting, but partial questionnaire scores should be interpreted narrowly. The main value of this pilot is comparative behavior across models and prompt frames, not classification.
+AQ-style self-report can be turned into a behavioral benchmark for LLM prompting, but questionnaire scores should still be interpreted narrowly. The main value of this work is comparative behavior across models and prompt frames, not classification.
 
 \begin{thebibliography}{9}
 \bibitem{aq10}

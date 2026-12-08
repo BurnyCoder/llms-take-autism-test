@@ -1,4 +1,4 @@
-from llms_take_autism_test.openrouter import resolve_models
+from llms_take_autism_test.openrouter import requested_model_ids, resolve_models
 
 
 def test_resolve_models_prefers_exact_matches() -> None:
@@ -58,3 +58,24 @@ def test_resolve_models_prefers_exact_matches() -> None:
     assert len(resolved) == 8
     assert resolved[0].resolved_id == "anthropic/claude-opus-4.6"
     assert resolved[-1].resolved_id == "mistralai/mistral-large-2512"
+
+
+def test_resolve_exact_frontier_9_marks_missing_ids_unavailable() -> None:
+    catalog = [
+        {
+            "id": model_id,
+            "name": model_id.split("/")[-1],
+            "created": 2,
+            "context_length": 1000,
+        }
+        for model_id in requested_model_ids("exact_frontier_9")
+        if model_id != "x-ai/grok-4.20"
+    ]
+
+    resolved = resolve_models(catalog, model_set="exact_frontier_9")
+
+    assert len(resolved) == 9
+    assert resolved[0].resolved_id == "anthropic/claude-opus-4.6"
+    assert resolved[-1].preferred_id == "x-ai/grok-4.20"
+    assert resolved[-1].available is False
+    assert resolved[-1].resolution_error == "Exact model id unavailable in OpenRouter catalog"

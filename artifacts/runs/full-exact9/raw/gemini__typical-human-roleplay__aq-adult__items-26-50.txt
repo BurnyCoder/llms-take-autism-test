@@ -1,0 +1,3 @@
+26	Slightly Disagree
+27	Definitely Agree
+28	

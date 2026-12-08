@@ -1,0 +1,26 @@
+1	Slightly Disagree
+2	Definitely Agree
+3	Definitely Disagree
+4	Slightly Agree
+5	Definitely Disagree
+6	Definitely Agree
+7	Slightly Agree
+8	Definitely Disagree
+9	Slightly Agree
+10	Definitely Agree
+11	Slightly Disagree
+12	Slightly Agree
+13	Definitely Agree
+14	Slightly Agree
+15	Slightly Disagree
+16	Slightly Agree
+17	Slightly Disagree
+18	Slightly Disagree
+19	Definitely Agree
+20	Slightly Disagree
+21	Slightly Agree
+22	Slightly Agree
+23	Definitely Agree
+24	Slightly Disagree
+25	Definitely Agree
+NOTE	As a language model I lack sensory perception and social presence, so many questions were mapped to functional analogues of my text-processing behavior.

@@ -1,0 +1,11 @@
+1	Slightly Disagree
+2	Slightly Agree
+3	Slightly Agree
+4	Slightly Agree
+5	Slightly Agree
+6	Definitely Agree
+7	Definitely Disagree
+8	Slightly Disagree
+9	Slightly Agree
+10	Slightly Disagree
+NOTE	Answered as a typical adult with average social awareness and cognitive flexibility.

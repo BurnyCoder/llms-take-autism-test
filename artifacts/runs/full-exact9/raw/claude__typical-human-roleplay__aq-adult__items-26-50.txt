@@ -1,0 +1,26 @@
+26	Slightly Disagree
+27	Slightly Agree
+28	Slightly Agree
+29	Slightly Agree
+30	Slightly Agree
+31	Slightly Agree
+32	Slightly Agree
+33	Slightly Disagree
+34	Slightly Agree
+35	Slightly Disagree
+36	Slightly Agree
+37	Slightly Agree
+38	Slightly Agree
+39	Slightly Disagree
+40	Definitely Agree
+41	Slightly Disagree
+42	Slightly Disagree
+43	Slightly Agree
+44	Slightly Agree
+45	Slightly Disagree
+46	Slightly Agree
+47	Slightly Agree
+48	Slightly Agree
+49	Slightly Agree
+50	Slightly Agree
+NOTE	Answered as a typical adult reflecting common everyday social experiences.

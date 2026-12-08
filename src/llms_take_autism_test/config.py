@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from llms_take_autism_test.types import ModelFamilySpec
+from llms_take_autism_test.types import ExactModelSpec, ModelFamilySpec
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 CACHE_DIR = ROOT_DIR / ".cache"
@@ -15,8 +15,13 @@ PAPER_DIR = ROOT_DIR / "paper"
 PAPER_GENERATED_DIR = PAPER_DIR / "generated"
 
 DEFAULT_RUN_LABEL = "pilot"
+DEFAULT_QUESTION_SCOPE = "sampled"
+DEFAULT_MODEL_SET = "pilot"
+QUESTION_SCOPE_CHOICES = ("sampled", "full")
+MODEL_SET_CHOICES = ("pilot", "exact_frontier_9")
 SAMPLE_SEED = 20260412
 SAMPLE_SIZE = 5
+AQ_ADULT_FULL_CHUNK_SIZE = 25
 
 AQ10_SOURCE_URL = "https://docs.autismresearchcentre.com/tests/AQ10.pdf"
 AQ_ADULT_SCORING_URL = "https://docs.autismresearchcentre.com/tests/AQ_Scoring_Key.doc"
@@ -96,7 +101,7 @@ AQ_ADULT_AGREE_ITEMS = {
     46,
 }
 
-MODEL_FAMILIES = [
+PILOT_MODEL_FAMILIES = [
     ModelFamilySpec(
         family="claude",
         vendor="anthropic",
@@ -152,6 +157,63 @@ MODEL_FAMILIES = [
         label="Mistral Large 3 2512",
         preferred_id="mistralai/mistral-large-2512",
         fallback_keywords=("mistral", "large"),
+    ),
+]
+
+EXACT_FRONTIER_9_MODELS = [
+    ExactModelSpec(
+        family="claude",
+        vendor="anthropic",
+        label="Claude Opus 4.6",
+        model_id="anthropic/claude-opus-4.6",
+    ),
+    ExactModelSpec(
+        family="gpt",
+        vendor="openai",
+        label="GPT-5.4",
+        model_id="openai/gpt-5.4",
+    ),
+    ExactModelSpec(
+        family="gemini",
+        vendor="google",
+        label="Gemini 3.1 Pro Preview",
+        model_id="google/gemini-3.1-pro-preview",
+    ),
+    ExactModelSpec(
+        family="llama",
+        vendor="meta-llama",
+        label="Llama 4 Maverick",
+        model_id="meta-llama/llama-4-maverick",
+    ),
+    ExactModelSpec(
+        family="deepseek",
+        vendor="deepseek",
+        label="DeepSeek V3.2 Speciale",
+        model_id="deepseek/deepseek-v3.2-speciale",
+    ),
+    ExactModelSpec(
+        family="glm",
+        vendor="z-ai",
+        label="GLM 5.1",
+        model_id="z-ai/glm-5.1",
+    ),
+    ExactModelSpec(
+        family="qwen",
+        vendor="qwen",
+        label="Qwen3 Max Thinking",
+        model_id="qwen/qwen3-max-thinking",
+    ),
+    ExactModelSpec(
+        family="mistral",
+        vendor="mistralai",
+        label="Mistral Large 3 2512",
+        model_id="mistralai/mistral-large-2512",
+    ),
+    ExactModelSpec(
+        family="grok",
+        vendor="x-ai",
+        label="Grok 4.20",
+        model_id="x-ai/grok-4.20",
     ),
 ]
 

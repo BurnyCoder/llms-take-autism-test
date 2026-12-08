@@ -1,0 +1,26 @@
+1	Definitely Disagree
+2	Slightly Agree
+3	Definitely Disagree
+4	Slightly Disagree
+5	Definitely Disagree
+6	Slightly Agree
+7	Slightly Disagree
+8	Definitely Disagree
+9	Slightly Disagree
+10	Definitely Disagree
+11	Definitely Disagree
+12	Slightly Agree
+13	Slightly Agree
+14	Slightly Agree
+15	Definitely Disagree
+16	Slightly Disagree
+17	Definitely Disagree
+18	Slightly Disagree
+19	Slightly Agree
+20	Slightly Agree
+21	Slightly Agree
+22	Definitely Agree
+23	Definitely Agree
+24	Definitely Disagree
+25	Slightly Agree
+NOTE	I mapped human social and sensory items to AI communication and perception limits.
