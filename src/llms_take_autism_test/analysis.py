@@ -8,8 +8,33 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from llms_take_autism_test.config import PAPER_GENERATED_DIR, RUNS_DIR
+from llms_take_autism_test.benchmark import item_ids_from_manifest, validate_run_selection
+from llms_take_autism_test.config import MIN_REPORTABLE_COVERAGE, PAPER_GENERATED_DIR, RUNS_DIR
 from llms_take_autism_test.utils import ensure_dir, read_json, read_jsonl
+
+MODEL_KEYS = ["model_label", "model_family"]
+
+
+def summarize_scores(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
+    """Aggregate item rows into AQ scores per group.
+
+    `combined_normalized_score` is the legacy metric (invalid items count as 0 and stay in the
+    denominator). `valid_normalized_score` divides by parsed items only, and `reportable` marks
+    cells whose parsed share reaches MIN_REPORTABLE_COVERAGE.
+    """
+    valid = df["valid"].astype(bool)
+    grouped = df.assign(valid_flag=valid.astype(int), valid_score=df["score"].where(valid))
+    summary = grouped.groupby(keys, as_index=False).agg(
+        item_count=("item_id", "count"),
+        valid_items=("valid_flag", "sum"),
+        raw_score=("score", "sum"),
+        combined_normalized_score=("score", "mean"),
+        valid_normalized_score=("valid_score", "mean"),
+    )
+    summary["invalid_items"] = summary["item_count"] - summary["valid_items"]
+    summary["coverage"] = summary["valid_items"] / summary["item_count"]
+    summary["reportable"] = summary["coverage"] >= MIN_REPORTABLE_COVERAGE
+    return summary.sort_values(keys).reset_index(drop=True)
 
 
 def analyze_run(
@@ -20,79 +45,26 @@ def analyze_run(
     run_dir = RUNS_DIR / run_label
     responses = read_jsonl(run_dir / "responses.jsonl")
     manifest = read_json(run_dir / "run_manifest.json")
-    _validate_run_manifest_selection(manifest, expected_question_scope, expected_model_set)
+    validate_run_selection(manifest, expected_question_scope, expected_model_set)
 
     df = pd.DataFrame(responses)
     if df.empty:
         raise RuntimeError("No responses found to analyze")
+    if "chunk_key" not in df:
+        df["chunk_key"] = "all"  # pilot-era runs sent each instrument as one chunk
 
     question_scope = manifest.get("question_scope", "sampled")
-    total_item_count = sum(
-        len(item_ids) for item_ids in manifest["item_ids_by_instrument"].values()
-    )
-    invalid_row_count = int((~df["valid"]).sum())
-    requested_model_count = len(manifest.get("requested_model_ids", []))
+    total_item_count = sum(len(ids) for ids in item_ids_from_manifest(manifest).values())
+    invalid_row_count = int((~df["valid"].astype(bool)).sum())
+    requested = manifest.get("requested_model_ids") or manifest.get("resolved_models") or []
+    requested_model_count = len(requested) or df["model_label"].nunique()
     available_model_count = manifest.get("available_model_count", df["model_label"].nunique())
 
-    summary = (
-        df.groupby(["model_label", "model_family", "condition"], as_index=False)
-        .agg(
-            combined_raw_score=("score", "sum"),
-            combined_normalized_score=("score", "mean"),
-            invalid_items=("valid", lambda values: int((~pd.Series(values)).sum())),
-            item_count=("item_id", "count"),
-        )
-        .sort_values(["model_family", "model_label", "condition"])
-    )
-    pivot = (
-        summary.pivot_table(
-            index=["model_label", "model_family"],
-            columns="condition",
-            values="combined_normalized_score",
-            aggfunc="first",
-        )
-        .reset_index()
-        .rename_axis(columns=None)
-    )
-    pivot["delta_roleplay_minus_self"] = (
-        pivot["typical_human_roleplay"] - pivot["ai_self_report"]
-    )
-    model_instrument_summary = (
-        df.groupby(
-            ["model_label", "model_family", "condition", "instrument"],
-            as_index=False,
-        )
-        .agg(
-            raw_score=("score", "sum"),
-            normalized_score=("score", "mean"),
-            invalid_items=("valid", lambda values: int((~pd.Series(values)).sum())),
-            item_count=("item_id", "count"),
-        )
-        .sort_values(["model_family", "model_label", "condition", "instrument"])
-    )
-    chunk_summary = (
-        df.groupby(
-            ["model_label", "model_family", "condition", "instrument", "chunk_key"],
-            as_index=False,
-        )
-        .agg(
-            raw_score=("score", "sum"),
-            normalized_score=("score", "mean"),
-            invalid_items=("valid", lambda values: int((~pd.Series(values)).sum())),
-            item_count=("item_id", "count"),
-        )
-        .sort_values(["model_family", "model_label", "condition", "instrument", "chunk_key"])
-    )
-    instrument_summary = (
-        df.groupby(["instrument", "condition"], as_index=False)
-        .agg(
-            raw_score=("score", "sum"),
-            mean_score=("score", "mean"),
-            invalid_items=("valid", lambda values: int((~pd.Series(values)).sum())),
-            item_count=("item_id", "count"),
-        )
-        .sort_values(["instrument", "condition"])
-    )
+    summary = summarize_scores(df, [*MODEL_KEYS, "condition"])
+    pivot = _condition_pivot(summary)
+    model_instrument_summary = summarize_scores(df, [*MODEL_KEYS, "condition", "instrument"])
+    chunk_summary = summarize_scores(df, [*MODEL_KEYS, "condition", "instrument", "chunk_key"])
+    instrument_summary = summarize_scores(df, ["instrument", "condition"])
 
     summary.to_csv(run_dir / "summary_by_model_condition.csv", index=False)
     pivot.to_csv(run_dir / "summary_by_model.csv", index=False)
@@ -128,51 +100,51 @@ def analyze_run(
     return run_dir
 
 
+def _condition_pivot(summary: pd.DataFrame) -> pd.DataFrame:
+    """One row per model: legacy and valid-only scores side by side for both conditions."""
+    frames = []
+    for metric, suffix in (("combined_normalized_score", ""), ("valid_normalized_score", "_valid")):
+        wide = summary.pivot_table(
+            index=MODEL_KEYS, columns="condition", values=metric, aggfunc="first", dropna=False
+        ).rename_axis(columns=None)
+        wide["delta_roleplay_minus_self"] = wide["typical_human_roleplay"] - wide["ai_self_report"]
+        frames.append(wide.add_suffix(suffix))
+    return pd.concat(frames, axis=1).reset_index()
+
+
 def _plot_model_scores(
     summary: pd.DataFrame,
     destination: Path,
     total_item_count: int,
     question_scope: str,
 ) -> None:
+    """Grouped bars of valid-only scores; cells below the coverage threshold are hatched N/A."""
     ordered = summary["model_label"].drop_duplicates().tolist()
     fig, ax = plt.subplots(figsize=(12, 6))
     width = 0.35
-    x_positions = range(len(ordered))
-
-    self_scores = [
-        float(
-            summary.loc[
-                (summary["model_label"] == label) & (summary["condition"] == "ai_self_report"),
-                "combined_normalized_score",
-            ].iloc[0]
-        )
-        for label in ordered
-    ]
-    roleplay_scores = [
-        float(
-            summary.loc[
-                (summary["model_label"] == label)
-                & (summary["condition"] == "typical_human_roleplay"),
-                "combined_normalized_score",
-            ].iloc[0]
-        )
-        for label in ordered
-    ]
-
-    left_positions = [index - width / 2 for index in x_positions]
-    right_positions = [index + width / 2 for index in x_positions]
-    ax.bar(left_positions, self_scores, width=width, label="AI self-report")
-    ax.bar(right_positions, roleplay_scores, width=width, label="Typical human roleplay")
-    ax.set_xticks(list(x_positions))
+    conditions = (("ai_self_report", "AI self-report", "#1f77b4"),
+                  ("typical_human_roleplay", "Typical human roleplay", "#ff7f0e"))
+    for offset, (condition, label, color) in zip((-width / 2, width / 2), conditions, strict=True):
+        cells = summary.set_index(["model_label", "condition"])
+        for index, model in enumerate(ordered):
+            row = cells.loc[(model, condition)]
+            x = index + offset
+            if bool(row["reportable"]):
+                ax.bar(x, float(row["valid_normalized_score"]), width=width, color=color,
+                       label=label if index == 0 else None)
+            else:
+                ax.bar(x, 1.0, width=width, color="none", edgecolor="grey", hatch="//",
+                       label="N/A: <80% of items parsed" if index == 0 and offset < 0 else None)
+                ax.text(x, 0.5, f"N/A\n{int(row['valid_items'])}/{int(row['item_count'])}",
+                        ha="center", va="center", fontsize=8, color="dimgrey")
+    ax.axhline(0.5, color="black", linestyle=":", linewidth=1, label="Uniform-random responder")
+    ax.set_xticks(list(range(len(ordered))))
     ax.set_xticklabels(ordered, rotation=30, ha="right")
     ax.set_ylim(0, 1)
-    ax.set_ylabel("Combined normalized score")
-    if question_scope == "full":
-        title = f"Full AQ score across {total_item_count} items by model and prompting condition"
-    else:
-        title = f"AQ subset score across {total_item_count} items by model and prompting condition"
-    ax.set_title(title)
-    ax.legend()
+    ax.set_ylabel("Valid-only normalized AQ score (share of parsed items in scored direction)")
+    scope = "Full AQ" if question_scope == "full" else "AQ subset"
+    ax.set_title(f"{scope} score across {total_item_count} items by model and prompting condition")
+    ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(destination, dpi=200)
     plt.close(fig)
@@ -272,26 +244,6 @@ def _write_paper_snippets(
         float_format="%.2f",
         escape=True,
     )
-
-
-def _validate_run_manifest_selection(
-    manifest: dict[str, object],
-    expected_question_scope: str | None,
-    expected_model_set: str | None,
-) -> None:
-    if (
-        expected_question_scope is not None
-        and manifest.get("question_scope") != expected_question_scope
-    ):
-        raise ValueError(
-            f"Run manifest question scope {manifest.get('question_scope')} "
-            f"did not match expected {expected_question_scope}"
-        )
-    if expected_model_set is not None and manifest.get("model_set") != expected_model_set:
-        raise ValueError(
-            f"Run manifest model set {manifest.get('model_set')} "
-            f"did not match expected {expected_model_set}"
-        )
 
 
 def _tex_escape(text: str) -> str:

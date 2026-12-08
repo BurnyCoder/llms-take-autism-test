@@ -13,6 +13,7 @@ ARTIFACTS_DIR = ROOT_DIR / "artifacts"
 RUNS_DIR = ARTIFACTS_DIR / "runs"
 PAPER_DIR = ROOT_DIR / "paper"
 PAPER_GENERATED_DIR = PAPER_DIR / "generated"
+LOGS_DIR = ROOT_DIR / "logs"
 
 DEFAULT_RUN_LABEL = "pilot"
 DEFAULT_QUESTION_SCOPE = "sampled"
@@ -22,6 +23,11 @@ MODEL_SET_CHOICES = ("pilot", "exact_frontier_9")
 SAMPLE_SEED = 20260412
 SAMPLE_SIZE = 5
 AQ_ADULT_FULL_CHUNK_SIZE = 25
+# A model x condition cell is reported only if at least this share of its items parsed.
+MIN_REPORTABLE_COVERAGE = 0.8
+# Output-token budget per request; OpenRouter counts reasoning tokens against it.
+# 500 is the value used by every completed run; override with OPENROUTER_MAX_TOKENS.
+DEFAULT_MAX_TOKENS = 500
 
 AQ10_SOURCE_URL = "https://docs.autismresearchcentre.com/tests/AQ10.pdf"
 AQ_ADULT_SCORING_URL = "https://docs.autismresearchcentre.com/tests/AQ_Scoring_Key.doc"

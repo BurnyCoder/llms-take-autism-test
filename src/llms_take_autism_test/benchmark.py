@@ -51,9 +51,7 @@ def build_benchmark_manifest(
 def materialize_question_items(
     question_banks: dict[str, list[QuestionnaireItem]], manifest: dict[str, object]
 ) -> dict[str, list[QuestionnaireItem]]:
-    item_ids_by_instrument = manifest.get("item_ids_by_instrument")
-    if item_ids_by_instrument is None:
-        item_ids_by_instrument = manifest["sampled_item_ids"]
+    item_ids_by_instrument = item_ids_from_manifest(manifest)
     materialized = {}
     for instrument, items in question_banks.items():
         wanted_ids = set(item_ids_by_instrument[instrument])
@@ -112,3 +110,22 @@ def infer_question_scope(manifest: dict[str, object]) -> QuestionScopeName:
     if question_scope not in QUESTION_SCOPE_CHOICES:
         raise ValueError(f"Unsupported question scope in manifest: {question_scope}")
     return question_scope
+
+
+def item_ids_from_manifest(manifest: dict[str, object]) -> dict[str, list[int]]:
+    """Item ids per instrument; pilot-era manifests only stored `sampled_item_ids`."""
+    return manifest.get("item_ids_by_instrument") or manifest["sampled_item_ids"]
+
+
+def validate_run_selection(
+    manifest: dict[str, object],
+    expected_question_scope: str | None = None,
+    expected_model_set: str | None = None,
+) -> None:
+    """Fail fast when a CLI call names a scope or model set the run was not made with."""
+    expectations = {"question_scope": expected_question_scope, "model_set": expected_model_set}
+    for key, expected in expectations.items():
+        if expected is not None and manifest.get(key) != expected:
+            raise ValueError(
+                f"Run manifest {key} {manifest.get(key)} did not match expected {expected}"
+            )
