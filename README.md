@@ -1,15 +1,32 @@
 # LLMs Take an Autism Test
 
-This repo runs a pilot benchmark in which current LLMs answer sampled items from the Autism Spectrum Quotient through OpenRouter, then aggregates the results into reproducible artifacts and a LaTeX paper.
+This repo benchmarks how LLMs answer Autism Spectrum Quotient items through OpenRouter, then turns the raw completions into scored artifacts, summary tables, figures, and a LaTeX paper.
 
-The project is intentionally narrow:
+The project supports two benchmark shapes:
 
-- `AQ-10`: 5 sampled items
-- adult `AQ`: 5 sampled items
-- 8 model families
-- 2 prompting conditions: `ai_self_report` and `typical_human_roleplay`
+- `sampled`: 5 AQ-10 items and 5 adult-AQ items
+- `full`: all 10 AQ-10 items and all 50 adult-AQ items
 
-The outputs are exploratory subset scores. They are not diagnostic labels and should not be read as evidence that a model is literally autistic or non-autistic.
+It also supports two model presets:
+
+- `pilot`: the original 8-family comparison
+- `exact_frontier_9`: the current expanded set
+
+The benchmark remains descriptive and non-diagnostic. The outputs are questionnaire-behavior scores, not evidence that a model is literally autistic or non-autistic.
+
+## Current Expanded Model Set
+
+`exact_frontier_9` uses these exact OpenRouter ids:
+
+- `anthropic/claude-opus-4.6`
+- `openai/gpt-5.4`
+- `google/gemini-3.1-pro-preview`
+- `meta-llama/llama-4-maverick`
+- `deepseek/deepseek-v3.2-speciale`
+- `z-ai/glm-5.1`
+- `qwen/qwen3-max-thinking`
+- `mistralai/mistral-large-2512`
+- `x-ai/grok-4.20`
 
 ## Sources
 
@@ -32,23 +49,44 @@ The outputs are exploratory subset scores. They are not diagnostic labels and sh
 
 ## Usage
 
-Run the full pipeline:
+The existing pilot defaults still work:
 
 ```bash
 OPENROUTER_API_KEY=... uv run llms-take-autism-test all --run-label pilot
 ```
 
-Run individual stages:
+Run the new full exact-9 benchmark:
 
 ```bash
-uv run llms-take-autism-test prepare
-OPENROUTER_API_KEY=... uv run llms-take-autism-test run --run-label pilot
-uv run llms-take-autism-test repair-run --run-label pilot
-uv run llms-take-autism-test analyze --run-label pilot
-uv run llms-take-autism-test build-paper --run-label pilot
+OPENROUTER_API_KEY=... uv run llms-take-autism-test all \
+  --run-label full-exact9 \
+  --question-scope full \
+  --model-set exact_frontier_9
 ```
 
-`repair-run` reparses saved raw completions without spending more API calls. It exists because some providers returned valid-looking output with literal `<TAB>` tokens instead of real tab characters.
+Run stages individually:
+
+```bash
+uv run llms-take-autism-test prepare --question-scope full --model-set exact_frontier_9
+OPENROUTER_API_KEY=... uv run llms-take-autism-test run \
+  --run-label full-exact9 \
+  --question-scope full \
+  --model-set exact_frontier_9
+uv run llms-take-autism-test repair-run \
+  --run-label full-exact9 \
+  --question-scope full \
+  --model-set exact_frontier_9
+uv run llms-take-autism-test analyze \
+  --run-label full-exact9 \
+  --question-scope full \
+  --model-set exact_frontier_9
+uv run llms-take-autism-test build-paper \
+  --run-label full-exact9 \
+  --question-scope full \
+  --model-set exact_frontier_9
+```
+
+`repair-run` reparses saved raw completions without spending more API calls. It exists because some providers returned valid-looking output with literal `<TAB>` tokens instead of real tab characters, and it also supports the newer chunked raw layout used by the full adult-AQ run.
 
 ## Pilot Results
 
@@ -66,6 +104,15 @@ Notable data-quality issue:
 
 - `Gemini 3.1 Pro Preview` produced truncated or unparsable outputs on most sampled items (15 of 20 item responses invalid).
 - `GLM 5.1`'s saved AQ-10 completions are empty in both conditions (10 of 20 item responses invalid). The runner also saves an empty completion after an API error, and the cause was not logged.
+
+## Existing Results
+
+Committed comparison runs already in the repo:
+
+- `artifacts/runs/pilot`
+- `artifacts/runs/pilot-rerun`
+
+The main expanded target run is `artifacts/runs/full-exact9`. It is incomplete: the run stopped after 5 of 9 models (raw completions only).
 
 ## Layout
 

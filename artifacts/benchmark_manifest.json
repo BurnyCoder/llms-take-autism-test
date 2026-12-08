@@ -1,25 +1,167 @@
 {
-  "created_at": "2026-04-12T17:52:31+00:00",
-  "seed": 20260412,
-  "sample_size": 5,
+  "created_at": "2026-04-12T18:22:18+00:00",
+  "question_scope": "full",
   "conditions": [
     "ai_self_report",
     "typical_human_roleplay"
   ],
-  "sampled_item_ids": {
+  "item_ids_by_instrument": {
     "aq10": [
       1,
       2,
       3,
-      6,
-      7
-    ],
-    "aq_adult": [
+      4,
+      5,
       6,
       7,
+      8,
+      9,
+      10
+    ],
+    "aq_adult": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
       16,
+      17,
+      18,
+      19,
+      20,
       21,
-      38
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
     ]
-  }
+  },
+  "chunk_plan": {
+    "aq10": [
+      {
+        "chunk_key": "all",
+        "item_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      }
+    ],
+    "aq_adult": [
+      {
+        "chunk_key": "items-1-25",
+        "item_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25
+        ]
+      },
+      {
+        "chunk_key": "items-26-50",
+        "item_ids": [
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50
+        ]
+      }
+    ]
+  },
+  "model_set": "exact_frontier_9",
+  "requested_model_ids": [
+    "anthropic/claude-opus-4.6",
+    "openai/gpt-5.4",
+    "google/gemini-3.1-pro-preview",
+    "meta-llama/llama-4-maverick",
+    "deepseek/deepseek-v3.2-speciale",
+    "z-ai/glm-5.1",
+    "qwen/qwen3-max-thinking",
+    "mistralai/mistral-large-2512",
+    "x-ai/grok-4.20"
+  ]
 }

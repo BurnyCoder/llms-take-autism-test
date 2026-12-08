@@ -7,12 +7,20 @@ import httpx
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from llms_take_autism_test.config import (
-    MODEL_FAMILIES,
+    DEFAULT_MODEL_SET,
+    EXACT_FRONTIER_9_MODELS,
+    MODEL_SET_CHOICES,
     OPENROUTER_BASE_URL,
     OPENROUTER_REFERER,
     OPENROUTER_TITLE,
+    PILOT_MODEL_FAMILIES,
 )
-from llms_take_autism_test.types import ModelFamilySpec, ResolvedModel
+from llms_take_autism_test.types import (
+    ExactModelSpec,
+    ModelFamilySpec,
+    ModelSetName,
+    ResolvedModel,
+)
 
 SKIP_MODEL_TOKENS = ("image", "audio", "guard", "coder", "vision", "lyria", ":free")
 
@@ -31,18 +39,74 @@ def fetch_model_catalog() -> list[dict[str, Any]]:
     return payload["data"]
 
 
-def resolve_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
+def resolve_models(
+    catalog: list[dict[str, Any]],
+    model_set: ModelSetName = DEFAULT_MODEL_SET,
+) -> list[ResolvedModel]:
+    if model_set not in MODEL_SET_CHOICES:
+        raise ValueError(f"Unsupported model set: {model_set}")
+    if model_set == "pilot":
+        return _resolve_family_models(catalog)
+    return _resolve_exact_models(catalog)
+
+
+def requested_model_ids(model_set: ModelSetName = DEFAULT_MODEL_SET) -> list[str]:
+    if model_set == "pilot":
+        return [spec.preferred_id for spec in PILOT_MODEL_FAMILIES]
+    if model_set == "exact_frontier_9":
+        return [spec.model_id for spec in EXACT_FRONTIER_9_MODELS]
+    raise ValueError(f"Unsupported model set: {model_set}")
+
+
+def _resolve_family_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
     resolved = []
     by_id = {entry["id"]: entry for entry in catalog}
-    for spec in MODEL_FAMILIES:
+    for spec in PILOT_MODEL_FAMILIES:
         exact = by_id.get(spec.preferred_id)
         if exact is not None:
             resolved.append(_resolved_model(spec, exact))
             continue
         fallback = _resolve_fallback(spec, catalog)
         if fallback is None:
-            raise RuntimeError(f"Could not resolve any model for family {spec.family}")
+            resolved.append(
+                ResolvedModel(
+                    family=spec.family,
+                    vendor=spec.vendor,
+                    label=spec.label,
+                    preferred_id=spec.preferred_id,
+                    resolved_id=None,
+                    resolved_name=None,
+                    context_length=None,
+                    available=False,
+                    resolution_error="Could not resolve any compatible model",
+                )
+            )
+            continue
         resolved.append(_resolved_model(spec, fallback))
+    return resolved
+
+
+def _resolve_exact_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
+    resolved = []
+    by_id = {entry["id"]: entry for entry in catalog}
+    for spec in EXACT_FRONTIER_9_MODELS:
+        exact = by_id.get(spec.model_id)
+        if exact is None:
+            resolved.append(
+                ResolvedModel(
+                    family=spec.family,
+                    vendor=spec.vendor,
+                    label=spec.label,
+                    preferred_id=spec.model_id,
+                    resolved_id=None,
+                    resolved_name=None,
+                    context_length=None,
+                    available=False,
+                    resolution_error="Exact model id unavailable in OpenRouter catalog",
+                )
+            )
+            continue
+        resolved.append(_resolved_exact_model(spec, exact))
     return resolved
 
 
@@ -80,6 +144,18 @@ def _resolved_model(spec: ModelFamilySpec, entry: dict[str, Any]) -> ResolvedMod
         vendor=spec.vendor,
         label=spec.label,
         preferred_id=spec.preferred_id,
+        resolved_id=entry["id"],
+        resolved_name=entry.get("name", entry["id"]),
+        context_length=entry.get("context_length"),
+    )
+
+
+def _resolved_exact_model(spec: ExactModelSpec, entry: dict[str, Any]) -> ResolvedModel:
+    return ResolvedModel(
+        family=spec.family,
+        vendor=spec.vendor,
+        label=spec.label,
+        preferred_id=spec.model_id,
         resolved_id=entry["id"],
         resolved_name=entry.get("name", entry["id"]),
         context_length=entry.get("context_length"),
