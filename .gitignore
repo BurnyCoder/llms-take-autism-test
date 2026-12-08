@@ -12,3 +12,4 @@ paper/*.fdb_latexmk
 paper/*.fls
 paper/*.log
 paper/*.out
+.env
