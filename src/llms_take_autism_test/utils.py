@@ -48,7 +48,13 @@ def normalize_whitespace(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def configure_logging(log_path: Path | None = None) -> logging.Logger:
+def timestamped_log_path(log_dir: Path, name: str) -> Path:
+    """logs/<UTC timestamp>-<name>.log, one file per invocation."""
+    return log_dir / f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{name}.log"
+
+
+def configure_logging(*log_paths: Path) -> logging.Logger:
+    """Log to the terminal and to every given file, with timestamps, in real time."""
     logger = logging.getLogger("llms_take_autism_test")
     logger.setLevel(logging.INFO)
     logger.handlers.clear()
@@ -59,7 +65,7 @@ def configure_logging(log_path: Path | None = None) -> logging.Logger:
     stream_handler.setFormatter(formatter)
     logger.addHandler(stream_handler)
 
-    if log_path is not None:
+    for log_path in log_paths:
         ensure_dir(log_path.parent)
         file_handler = logging.FileHandler(log_path, encoding="utf-8")
         file_handler.setFormatter(formatter)

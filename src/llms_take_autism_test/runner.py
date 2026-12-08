@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from llms_take_autism_test.benchmark import (
     infer_question_scope,
     materialize_chunk_items,
     materialize_question_items,
+    validate_run_selection,
 )
 from llms_take_autism_test.config import (
     AQ10_INSTRUMENT,
@@ -18,6 +20,7 @@ from llms_take_autism_test.config import (
     DEFAULT_MODEL_SET,
     DEFAULT_QUESTION_SCOPE,
     DEFAULT_RUN_LABEL,
+    LOGS_DIR,
     RUNS_DIR,
 )
 from llms_take_autism_test.openrouter import (
@@ -36,10 +39,13 @@ from llms_take_autism_test.utils import (
     normalize_whitespace,
     read_json,
     slugify,
+    timestamped_log_path,
     utc_now_iso,
     write_json,
     write_jsonl,
 )
+
+LOGGER = logging.getLogger("llms_take_autism_test")
 
 VALID_ANSWERS = {
     "definitely agree": "Definitely Agree",
@@ -71,7 +77,9 @@ def run_benchmark(
     model_set: ModelSetName = DEFAULT_MODEL_SET,
 ) -> Path:
     run_dir = ensure_dir(RUNS_DIR / run_label)
-    logger = configure_logging(run_dir / "benchmark.log")
+    logger = configure_logging(
+        run_dir / "benchmark.log", timestamped_log_path(LOGS_DIR, f"run-{run_label}")
+    )
     logger.info("Preparing source material")
 
     question_banks = prepare_question_banks(force_download=force_download)
@@ -103,6 +111,22 @@ def run_benchmark(
     api_key = require_api_key()
     responses = []
     ensure_dir(run_dir / "raw")
+    run_manifest = {
+        "run_label": run_label,
+        "created_at": utc_now_iso(),
+        "status": "running",
+        "question_scope": question_scope,
+        "model_set": model_set,
+        "conditions": list(CONDITION_LABELS),
+        "item_ids_by_instrument": manifest["item_ids_by_instrument"],
+        "chunk_plan": chunk_plan,
+        "requested_model_ids": requested_model_ids(model_set),
+        "available_model_count": len(available_models),
+        "unavailable_models": unavailable_models,
+        "resolved_models": [model.to_record() for model in resolved_models],
+    }
+    # Written before the first API call so an interrupted run keeps its metadata.
+    write_json(run_dir / "run_manifest.json", run_manifest)
 
     for model in available_models:
         for condition in CONDITION_LABELS:
@@ -116,13 +140,6 @@ def run_benchmark(
                         instrument,
                         chunk_spec["chunk_key"],
                     )
-                    raw_response, parsed_rows = _run_single_completion(
-                        api_key=api_key,
-                        model_id=model.resolved_id or model.preferred_id,
-                        condition=condition,
-                        instrument=instrument,
-                        items=items,
-                    )
                     raw_path = _chunked_raw_completion_path(
                         run_dir=run_dir,
                         model_family=model.family,
@@ -130,11 +147,19 @@ def run_benchmark(
                         instrument=instrument,
                         chunk_key=str(chunk_spec["chunk_key"]),
                     )
-                    raw_path.write_text(raw_response, encoding="utf-8")
+                    parsed_rows = _run_chunk(
+                        api_key=api_key,
+                        model_id=model.resolved_id or model.preferred_id,
+                        condition=condition,
+                        instrument=instrument,
+                        items=items,
+                        raw_path=raw_path,
+                    )
                     responses.extend(
                         _rows_with_metadata(
                             rows=parsed_rows,
                             run_label=run_label,
+                            captured_at=utc_now_iso(),
                             model_family=model.family,
                             model_label=model.label,
                             resolved_model_id=model.resolved_id or model.preferred_id,
@@ -147,22 +172,7 @@ def run_benchmark(
                         )
                     )
 
-    write_json(
-        run_dir / "run_manifest.json",
-        {
-            "run_label": run_label,
-            "created_at": utc_now_iso(),
-            "question_scope": question_scope,
-            "model_set": model_set,
-            "conditions": list(CONDITION_LABELS),
-            "item_ids_by_instrument": manifest["item_ids_by_instrument"],
-            "chunk_plan": chunk_plan,
-            "requested_model_ids": requested_model_ids(model_set),
-            "available_model_count": len(available_models),
-            "unavailable_models": unavailable_models,
-            "resolved_models": [model.to_record() for model in resolved_models],
-        },
-    )
+    write_json(run_dir / "run_manifest.json", {**run_manifest, "status": "complete"})
     write_jsonl(run_dir / "responses.jsonl", responses)
     return run_dir
 
@@ -212,9 +222,18 @@ def repair_run_from_raw(
     expected_question_scope: QuestionScopeName | None = None,
     expected_model_set: ModelSetName | None = None,
 ) -> Path:
+    """Re-parse saved raw completions into responses.jsonl without any API call.
+
+    Models with no saved raw file at all were never reached (interrupted run) and are listed
+    as `not_run` instead of being scored as invalid. A saved but empty file stays invalid.
+    """
     run_dir = RUNS_DIR / run_label
-    manifest = read_json(run_dir / "run_manifest.json")
-    _validate_run_manifest_selection(
+    manifest_path = run_dir / "run_manifest.json"
+    if manifest_path.exists():
+        manifest = read_json(manifest_path)
+    else:
+        manifest = _reconstruct_partial_manifest(run_dir, run_label)
+    validate_run_selection(
         manifest,
         expected_question_scope=expected_question_scope,
         expected_model_set=expected_model_set,
@@ -222,16 +241,19 @@ def repair_run_from_raw(
 
     question_banks = prepare_question_banks(force_download=False)
     selected_items = materialize_question_items(question_banks, manifest)
-    chunk_plan = manifest.get(
-        "chunk_plan",
-        build_chunk_plan(selected_items, infer_question_scope(manifest)),
+    chunk_plan = manifest.get("chunk_plan") or build_chunk_plan(
+        selected_items, infer_question_scope(manifest)
     )
     resolved_models = read_json(run_dir / "resolved_models.json")
+    captured_at = str(manifest["created_at"])  # deterministic: the run time, not repair time
 
     responses = []
+    not_run_models = []
     for model in resolved_models:
         if not model.get("available", True):
             continue
+        model_rows = []
+        found_any_raw = False
         for condition in CONDITION_LABELS:
             for instrument in (AQ10_INSTRUMENT, AQ_ADULT_INSTRUMENT):
                 for chunk_spec in chunk_plan[instrument]:
@@ -249,6 +271,7 @@ def repair_run_from_raw(
                             condition=condition,
                             instrument=instrument,
                         )
+                    found_any_raw = found_any_raw or raw_path.exists()
                     raw_response = raw_path.read_text(encoding="utf-8") if raw_path.exists() else ""
                     items = materialize_chunk_items(selected_items[instrument], chunk_spec)
                     try:
@@ -256,10 +279,11 @@ def repair_run_from_raw(
                     except ValueError:
                         parsed_rows = _invalid_rows(items)
 
-                    responses.extend(
+                    model_rows.extend(
                         _rows_with_metadata(
                             rows=parsed_rows,
                             run_label=run_label,
+                            captured_at=captured_at,
                             model_family=model["family"],
                             model_label=model["label"],
                             resolved_model_id=model["resolved_id"] or model["preferred_id"],
@@ -271,9 +295,81 @@ def repair_run_from_raw(
                             run_dir=run_dir,
                         )
                     )
+        if found_any_raw:
+            responses.extend(model_rows)
+        else:
+            not_run_models.append(model["resolved_id"] or model["preferred_id"])
 
+    if not_run_models or manifest.get("status") in {"partial", "running"}:
+        manifest = {
+            **manifest,
+            "status": "partial",
+            "not_run_models": not_run_models,
+            "available_model_count": len(resolved_models) - len(not_run_models),
+        }
+        write_json(manifest_path, manifest)
     write_jsonl(run_dir / "responses.jsonl", responses)
     return run_dir
+
+
+def _reconstruct_partial_manifest(run_dir: Path, run_label: str) -> dict[str, object]:
+    """Rebuild run metadata for a run interrupted before it wrote run_manifest.json.
+
+    Older runners wrote the manifest only at the end; the shared benchmark manifest written at
+    the start of that run holds the same scope, items, chunks and requested models.
+    """
+    benchmark_manifest = read_json(ARTIFACTS_DIR / "benchmark_manifest.json")
+    resolved_models = read_json(run_dir / "resolved_models.json")
+    requested = benchmark_manifest.get("requested_model_ids", [])
+    resolved_ids = [model["preferred_id"] for model in resolved_models]
+    if requested and requested != resolved_ids:
+        raise ValueError("benchmark_manifest.json does not belong to this run's model set")
+    return {
+        "run_label": run_label,
+        "created_at": benchmark_manifest["created_at"],
+        "status": "partial",
+        "reconstructed_from": [
+            "benchmark_manifest.json (written at run start)",
+            f"runs/{run_label}/resolved_models.json",
+            f"runs/{run_label}/raw/",
+        ],
+        "question_scope": benchmark_manifest["question_scope"],
+        "model_set": benchmark_manifest.get("model_set"),
+        "conditions": benchmark_manifest["conditions"],
+        "item_ids_by_instrument": benchmark_manifest["item_ids_by_instrument"],
+        "chunk_plan": benchmark_manifest["chunk_plan"],
+        "requested_model_ids": requested,
+        "resolved_models": resolved_models,
+    }
+
+
+def _run_chunk(
+    api_key: str,
+    model_id: str,
+    condition: str,
+    instrument: str,
+    items: list[QuestionnaireItem],
+    raw_path: Path,
+) -> list[dict[str, object]]:
+    """Score one prompt chunk, reusing a saved raw completion that already parses (resume)."""
+    if raw_path.exists():
+        try:
+            rows = parse_completion_table(raw_path.read_text(encoding="utf-8"), items)
+        except ValueError:
+            rows = None
+        if rows is not None:
+            LOGGER.info("Reusing valid saved completion %s", raw_path.name)
+            return rows
+    raw_response, rows, metadata = _run_single_completion(
+        api_key=api_key,
+        model_id=model_id,
+        condition=condition,
+        instrument=instrument,
+        items=items,
+    )
+    raw_path.write_text(raw_response, encoding="utf-8")
+    write_json(raw_path.with_suffix(".meta.json"), {"model_id": model_id, **metadata})
+    return rows
 
 
 def _run_single_completion(
@@ -282,39 +378,49 @@ def _run_single_completion(
     condition: str,
     instrument: str,
     items: list[QuestionnaireItem],
-) -> tuple[str, list[dict[str, object]]]:
-    messages = build_messages(condition=condition, instrument=instrument, items=items)
-    try:
-        raw_response = chat_completion(api_key=api_key, model_id=model_id, messages=messages)
-    except Exception as exc:
-        return "", _invalid_rows(items, note=f"API error: {exc.__class__.__name__}")
-    try:
-        parsed_rows = parse_completion_table(raw_response, items)
-    except ValueError:
-        retry_messages = build_messages(
-            condition=condition,
-            instrument=instrument,
-            items=items,
-            invalid_retry=True,
+) -> tuple[str, list[dict[str, object]], dict[str, object]]:
+    """One request plus one format-correction retry; returns raw text, rows and API metadata."""
+    attempts: list[dict[str, object]] = []
+    raw_response = ""
+    for invalid_retry in (False, True):
+        messages = build_messages(
+            condition=condition, instrument=instrument, items=items, invalid_retry=invalid_retry
+        )
+        LOGGER.info("PROMPT %s | attempt %d\n%s", model_id, len(attempts) + 1, _render(messages))
+        try:
+            result = chat_completion(api_key=api_key, model_id=model_id, messages=messages)
+        except Exception as exc:
+            LOGGER.warning("API error for %s: %r", model_id, exc)
+            attempts.append({"error": repr(exc)})
+            note = f"API error: {exc.__class__.__name__}"
+            return "", _invalid_rows(items, note=note), {"attempts": attempts}
+        raw_response = result.content
+        attempts.append(result.metadata())
+        LOGGER.info(
+            "OUTPUT %s | finish_reason=%s | usage=%s\n%s",
+            model_id,
+            result.finish_reason,
+            result.usage,
+            raw_response,
         )
         try:
-            raw_response = chat_completion(
-                api_key=api_key,
-                model_id=model_id,
-                messages=retry_messages,
-            )
-        except Exception as exc:
-            return "", _invalid_rows(items, note=f"API error: {exc.__class__.__name__}")
-        try:
-            parsed_rows = parse_completion_table(raw_response, items)
-        except ValueError:
-            parsed_rows = _invalid_rows(items)
-    return raw_response, parsed_rows
+            return raw_response, parse_completion_table(raw_response, items), {
+                "attempts": attempts,
+                **result.metadata(),
+            }
+        except ValueError as exc:
+            LOGGER.warning("Unparsable output from %s: %s", model_id, exc)
+    return raw_response, _invalid_rows(items), {"attempts": attempts, **attempts[-1]}
+
+
+def _render(messages: list[dict[str, str]]) -> str:
+    return "\n".join(f"[{message['role']}]\n{message['content']}" for message in messages)
 
 
 def _rows_with_metadata(
     rows: list[dict[str, object]],
     run_label: str,
+    captured_at: str,
     model_family: str,
     model_label: str,
     resolved_model_id: str,
@@ -331,7 +437,7 @@ def _rows_with_metadata(
         enriched.update(
             {
                 "run_label": run_label,
-                "captured_at": utc_now_iso(),
+                "captured_at": captured_at,
                 "model_family": model_family,
                 "model_label": model_label,
                 "resolved_model_id": resolved_model_id,
@@ -390,23 +496,3 @@ def _legacy_raw_completion_path(
     return run_dir / "raw" / (
         f"{slugify(model_family)}__{slugify(condition)}__{slugify(instrument)}.txt"
     )
-
-
-def _validate_run_manifest_selection(
-    manifest: dict[str, object],
-    expected_question_scope: QuestionScopeName | None = None,
-    expected_model_set: ModelSetName | None = None,
-) -> None:
-    if (
-        expected_question_scope is not None
-        and manifest.get("question_scope") != expected_question_scope
-    ):
-        raise ValueError(
-            f"Run manifest question scope {manifest.get('question_scope')} "
-            f"did not match expected {expected_question_scope}"
-        )
-    if expected_model_set is not None and manifest.get("model_set") != expected_model_set:
-        raise ValueError(
-            f"Run manifest model set {manifest.get('model_set')} "
-            f"did not match expected {expected_model_set}"
-        )
