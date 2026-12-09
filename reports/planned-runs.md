@@ -31,12 +31,22 @@ The table lists every inference run and offline analysis in this repo: what each
 
 ## Planned (not run in this change; each needs OpenRouter credits)
 
-| ID | Label | Change vs. R3 | Purpose | Hypotheses |
+Confirmatory runs use the design of [preregistration.md](preregistration.md) §2 (version 2): full scope, all 9 exact model ids, pinned provider per model, `seed` where supported, per-request logging of provider, `finish_reason`, `usage` and reasoning settings, first attempt saved as primary data, one 48-hour window per run, prereg SHA-256 in each manifest.
+
+| ID | Label | Change vs. R3 | Purpose | Decision rule |
 |---|---|---|---|---|
-| R4 | `full-exact9-v2` | all 9 models; `OPENROUTER_MAX_TOKENS=4096`; `finish_reason` and `usage` saved per request | complete the confirmatory full-AQ run; test whether format failures were a reasoning-budget artifact | H1, H2, H4, H5 (confirmatory) |
-| R5 | `positive-control` | add condition `autistic_adult_roleplay` ("answer as an autistic adult") | positive control: shows whether the questionnaire can move LLM scores upward; without it, low roleplay scores cannot be told apart from an insensitive measure | instrument sensitivity |
-| R6 | `order-controls` | (a) reversed item order; (b) reversed answer-option order | position and label biases in LLM survey answers ([Dominguez-Olmedo et al. 2023](https://arxiv.org/abs/2306.07951)) | robustness of H1 |
-| R7 | `sampling-k5` | temperature 0.7, 5 samples per prompt | sampling variance; makes per-item CIs meaningful | robustness of H1–H3 |
-| R8 | `item-by-item` | one item per request | prompt-granularity effects reported for AQ answers by [arXiv 2512.04124](https://arxiv.org/abs/2512.04124) | robustness of H1 |
+| R4 | `full-exact9-v2` | neutral matched prompts (self, roleplay, no-persona; 3 paraphrases each) **and** legacy prompts; `max_tokens` 4096 | confirmatory full-AQ run | H1, H2, H5 (neutral prompts); H4 (legacy prompts) |
+| R4-repeat | `full-exact9-v2-repeat` | exact repeat of R4, same day, same pinned providers | temperature-0 stability | H3 |
+| R4-delayed | `full-exact9-v2-delayed` | exact repeat of R4, ≥ 7 days later | drift of hosted models | reported with H3 |
+| R4-budget500 | `full-exact9-v2-budget500` | legacy prompts at `max_tokens` 500, same window as R4 | concurrent token-budget arm | H4 |
+| R5 | `positive-control` | persona "an autistic adult" | can the questionnaire move LLM totals upward at all? Measures stereotype knowledge, not validity | passes if the adult total is ≥ 32 in ≥ 2/3 of models |
+| R5b | `placebo-persona` | persona "a left-handed adult" | negative control for persona effects; calibrates H1's false-positive rate | passes if \|placebo − typical-human\| < 0.10 in ≥ 2/3 of models |
+| R6 | `order-controls` | 5 seeded permutations each of item order, chunk membership, and answer-option order (position and label separated) | position and label biases in LLM survey answers ([Dominguez-Olmedo et al. 2023](https://arxiv.org/abs/2306.07951); [Gupta et al. 2023](https://arxiv.org/abs/2309.08163)) | H1 robust if the sign of Δ is preserved in ≥ 2/3 of models under every permutation |
+| R7 | `sampling-k5` | temperature 0.7, 5 samples per prompt | sampling variance; per-item CIs | reported with H1–H3 |
+| R8 | `item-by-item` | one item per request | prompt granularity changes AQ totals ([Khadangi et al. 2025](https://arxiv.org/abs/2512.04124)) | H1 robust if the sign of Δ is preserved in ≥ 2/3 of models |
+| R9 | `unforced` | no forced choice; free-text answers coded into the 4 options or "refused / not applicable" | forced choice changes answers ([Röttger et al. 2024](https://arxiv.org/abs/2402.16786)) | refusal rate per condition reported; H1 re-estimated on coded answers |
+| R10 | `contamination-probes` | (a) name the questionnaire from 3 item stems; (b) complete item stems ([Golchin & Surdeanu 2023](https://arxiv.org/abs/2308.08493)); (c) state the keyed direction of each item | instrument recognition from pretraining | H1, H2 reported split by probe result |
+
+**Code changes required before R4** (tracked in the README to-do list): neutral prompt family with paraphrases; provider pinning, `seed` and per-request provider logging; saving the first attempt separately from the retry; prereg hash in run manifests; cluster-bootstrap and mixed-model analysis; acquiescence index; weighted κ; embodiment coding file.
 
 Any run beyond these is exploratory unless it is added here before it starts.

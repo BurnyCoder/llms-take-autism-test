@@ -128,3 +128,25 @@ Read: `reports/preregistration.md` and `reports/planned-runs.md` (on that branch
 6. Pin the provider, log metadata, and run concurrent token-budget arms (M4, M5).
 7. Run-validity rules and decision rules for R5–R8 (M6).
 8. Exploratory outcomes in §0; push, tag and register; hash in manifests (M7).
+
+## Response (author, 2026-12-09, before any confirmatory run)
+
+All eight required changes were adopted in preregistration version 2 (§9 of [preregistration.md](../preregistration.md)):
+
+| Issue | Action |
+|---|---|
+| C1 H2 norms and chance baselines | Frozen to Baron-Cohen et al. 2001 controls (16.4, SD 6.3); rule now also requires T ≤ 17, outside the random interval [18, 32], which excludes all-agree (24) and all-disagree (26) |
+| C2 H3 has no confirmatory run | Added R4-repeat (same day, pinned provider) and R4-delayed (≥ 7 days); per-model criteria; R1/R2 failure disclosed in §0 |
+| C3 construct revealed by the prompt | Neutral prompt family without instrument, condition or "autism"; contamination probes R10; H1/H2 split by probe result |
+| C4 H1 near-guaranteed | Persona-slot-only templates, 3 paraphrases, no-persona condition, embodiment coding with H1 on non-embodied items |
+| C5 non-significance as falsification | Three outcomes, SESOI 0.10, cluster-bootstrap primary test, n ≥ 6 models else inconclusive; mixed model as secondary |
+| M1 double-counted AQ-10 items | Adult 50 items are the primary unit; AQ-10 analysed separately. The exploratory R3 tables will be changed the same way |
+| M2 non-independent items | McNemar and Wilson are descriptive; Holm families defined per hypothesis per run |
+| M3 acquiescence | Per-condition H5 with an acquiescence index and P(agree) test |
+| M4 H4 escape hatch | Concurrent 500 vs 4096 arms with outcome rules |
+| M5 serving nondeterminism | Provider pinning, seed, logging of provider and metadata |
+| M6 degrees of freedom | Run-validity rule, first attempt as primary, coverage sensitivity analyses, decision rules for R5–R10 |
+| M7 HARKing | Exploratory outcomes listed in §0, holdout subgroup, `prereg-v2` tag, prereg hash in manifests |
+| m1–m6 | Weighted κ with prevalence/bias indices; Likert 0–3 secondary metric; seeded permutations (R6); unforced arm (R9); placebo persona (R5b); R8 citation kept |
+
+Not adopted: OSF registration (the git tag and public GitHub history serve as the timestamp; OSF can be added later).
