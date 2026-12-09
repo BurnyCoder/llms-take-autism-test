@@ -1,0 +1,9 @@
+# R1 `pilot`: learnings
+
+| What happened | Why | How it was found | What was done, and why this fix |
+|---|---|---|---|
+| Some providers wrote the literal text `<TAB>` instead of a tab character, so valid answers failed to parse. | The model copied the placeholder in the format instruction. | Reading raw files of invalid rows. | `repair-run` re-parses saved raw files and accepts the literal token. Re-parsing is free; re-querying would cost credits and give different answers. |
+| Gemini 3.1 Pro Preview returned text cut off mid-line; GLM 5.1 returned empty AQ-10 files. | Unknown. The runner saved an empty file after an API error and did not log `finish_reason` or `usage`, so an API error, empty content and a spent token budget cannot be told apart. | Coverage table; raw files. | (2026-12-09) API errors now write `.error.json` and no raw file; `finish_reason`, `usage`, provider and served model are saved per request. The token-budget explanation became hypothesis H4, to be tested in R4-budget500. |
+| The legacy score counted unparsable answers as 0, so format failures looked like very low AQ scores (bars at 0.0 for Gemini and GLM). | Points were divided by requested items. | 2026-12-09 audit of the figures. | Valid-only score (points ÷ parsed items) plus coverage, with N/A below 80% parsed. The legacy score stays in a collapsed README table for comparison with the April README. |
+| Adult item 1 was keyed as agree. | Hand-encoded key. | 2026-11-05 check against the official ARC scoring key. | Fixed to disagree-keyed. Item 1 was not sampled, so R1 scores did not change; the re-parse check confirms it. |
+| Sampled AQ-10 and adult items could be the same statement. | All AQ-10 items are adult items. | Comparing item texts (2026-12-09). | `AQ10_ADULT_ITEM_MAP` and a guard that refuses overlapping samples; the R1 sample does not overlap. |
