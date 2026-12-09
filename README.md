@@ -18,7 +18,7 @@ It then scores the answers with the official keys and rebuilds every table, figu
 
 **This is not a diagnosis.** AQ scores of a language model say how it answers a human questionnaire. They do not show that a model has, or lacks, autistic traits.
 
-Author: Libor "Burny" Burian (Hypercurious Lab). Paper: [reports/paper.pdf](reports/paper.pdf).
+Author: Libor "Burny" Burian (Hypercurious Lab). Paper: [reports/paper.pdf](reports/paper.pdf). Interactive results: <https://burnycoder.github.io/llms-take-autism-test/>.
 
 ## Highlights
 
@@ -494,7 +494,7 @@ Planned runs, none of them run yet (each needs OpenRouter credits; details and d
 2. **`run`** resolves the model ids against the [OpenRouter model catalog](https://openrouter.ai/api/v1/models). For every model × condition × chunk it renders the prompt, sends one chat completion and logs the full prompt and output to the terminal, `logs/<timestamp>-run-<label>.log` and `results/runs/<label>/benchmark.log`. It saves `raw/<model>__<condition>__<instrument>[__<chunk>].txt` with a `.meta.json`, or an `.error.json` after an API error. It parses the TSV, retries once on a format error, and writes `responses.jsonl` and `run_manifest.json` (status, request settings, prompt hash, preregistration hash). A rerun with the same label skips chunks that already parse.
 3. **`repair-run`** re-parses saved raw files without API calls.
 4. **`analyze`** writes per-run summaries and `model_scores.png`.
-5. **`reproduce`** makes no model API calls. It re-parses all three runs from `raw/`, checks the result against the stored `responses.jsonl`, and writes `results/tables/*.csv` and `results/figures/*`. It fills every `<!-- BEGIN GENERATED:… -->` block in README, AGENTS, `docs/` and `reports/`, writes the paper macros and tables into `paper/generated/`, compiles `paper/paper.pdf` and copies it to `reports/paper.pdf`. Two consecutive runs give byte-identical outputs.
+5. **`reproduce`** makes no model API calls. It re-parses all three runs from `raw/`, checks the result against the stored `responses.jsonl`, and writes `results/tables/*.csv` and `results/figures/*`. It fills every `<!-- BEGIN GENERATED:… -->` block in README, AGENTS, `docs/` and `reports/`, writes `site/data/results.json` for the website, writes the paper macros and tables into `paper/generated/`, compiles `paper/paper.pdf` and copies it to `reports/paper.pdf`. Two consecutive runs give byte-identical outputs.
 
 ## Install, set up and use
 
@@ -596,7 +596,8 @@ All options: [docs/usage.md](docs/usage.md).
 - Resumable runs that refuse to mix request settings; a partial run is reconstructed from its raw files.
 - Valid-only scoring with coverage and N/A cells; the legacy metric kept for comparison.
 - Response-free baselines, human norms, test-retest and request-context comparisons, output-failure classification.
-- One offline command that regenerates tables, figures, the GIF, README/docs blocks and the NeurIPS-style paper, byte-identically.
+- One offline command that regenerates tables, figures, the GIF, README/docs blocks, the website data and the NeurIPS-style paper, byte-identically.
+- Interactive results website (Plotly.js, deployed to GitHub Pages by `.github/workflows/pages.yml`): scores by run with intervals and baselines, every answer with item text and key, repeatability and context comparisons.
 
 ## Technologies
 
@@ -619,6 +620,7 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), [httpx](https://www.python-httpx.
 - `results/runs/<label>/`: per-run `raw/` completions, `run_manifest.json`, `responses.jsonl`, summaries, `model_scores.png`.
 - `results/tables/`, `results/figures/`: cross-run tables and figures written by `reproduce`.
 - `paper/`: `paper.tex`, `references.bib`, `neurips.sty`, `generated/` macros and tables.
+- `site/`: the interactive results page; `site/data/results.json` is written by `reproduce`.
 - `reports/`: preregistration, run matrix, literature and SOTA reviews, red-team reviews, experiment reports, `paper.pdf`.
 - `docs/`: methodology, usage, results, architecture, glossary.
 - `logs/`: timestamped run and reproduce logs.
@@ -640,7 +642,7 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), [httpx](https://www.python-httpx.
 - [ ] Cluster bootstrap over models and items, and a mixed model for H1.
 - [ ] First attempt as the primary data in the analysis; coverage sensitivity at 0.6 and 1.0; lenient-parser sensitivity.
 - [ ] Positive-control and placebo personas (R5, R5b); order permutations (R6); sampling (R7); item-by-item and unforced runs (R8, R9); contamination probes (R10).
-- [ ] Interactive results website on GitHub Pages and a Hugging Face dataset card.
+- [ ] Hugging Face dataset card for the raw completions and tables.
 
 ## Sources
 

@@ -49,7 +49,7 @@
 Results and caveats: README "Highlights" and `docs/results.md`. Per-experiment reports: `reports/experiments/`.
 
 ## Active Plan
-See `reports/plan.md`. Next without API calls: GitHub Pages site, Hugging Face dataset, code comments, final audit. With credits: R4–R10 from `reports/planned-runs.md`.
+See `reports/plan.md`. Next without API calls: Hugging Face dataset, code comments, final audit. The results site (`site/`) deploys to GitHub Pages on push to `main`. With credits: R4–R10 from `reports/planned-runs.md`.
 
 ## Open Risks
 - Providers may ignore the strict TSV contract; one malformed line voids a chunk.
