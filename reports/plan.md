@@ -8,13 +8,13 @@ Status as of 2026-12-09. The confirmatory design is fixed in [preregistration.md
 - Preregistration with red-team review; literature and state-of-the-art reviews.
 - Code-and-results red-team review with fixes ([reviews/02-code-results-review.md](reviews/02-code-results-review.md)).
 - NeurIPS-style paper ([paper.pdf](paper.pdf)) and README, docs and reports generated from the result tables.
+- Interactive results website on GitHub Pages (<https://burnycoder.github.io/llms-take-autism-test/>), drawn from `site/data/results.json`.
 
 ## Next (no API calls)
 
-1. Interactive results website on GitHub Pages, built from `results/tables`.
-2. Hugging Face dataset with the raw completions, responses and tables, in one collection.
-3. Code comments with local and global context in every module.
-4. Final fact and citation audit of README, docs, paper, site and dataset card.
+1. Hugging Face dataset with the raw completions, responses and tables, in one collection.
+2. Code comments with local and global context in every module.
+3. Final fact and citation audit of README, docs, paper, site and dataset card.
 
 ## Then (needs OpenRouter credits)
 

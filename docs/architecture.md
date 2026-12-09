@@ -9,7 +9,8 @@ Arrows point from a module to the modules it imports (from the `import` lines in
 ```mermaid
 flowchart TD
   cli["cli.py: commands"] --> runner & analysis & report & paper
-  report["report.py: reproduce"] --> runner & analysis & baselines & stats & figures & blocks & paper_inputs & generated_blocks & paper
+  report["report.py: reproduce"] --> runner & analysis & baselines & stats & figures & blocks & paper_inputs & generated_blocks & paper & website
+  website["website.py: site data"] --> blocks & sources
   runner["runner.py: run, parse, resume, repair"] --> benchmark & openrouter & prompting & sources
   analysis["analysis.py: per-run summaries"] --> baselines & benchmark & stats & figures
   figures["figures.py: PNG, GIF, poster"] --> stats
@@ -41,6 +42,7 @@ flowchart TD
 | Figures | `figures.py` | tables | `results/figures/*.png`, `answers.gif`, `architecture.{png,svg}` |
 | Text blocks | `blocks.py`, `generated_blocks.py` | tables | `<!-- BEGIN GENERATED:name -->` blocks in README, AGENTS, `docs/`, `reports/` |
 | Paper | `paper_inputs.py`, `paper.py` | tables | `paper/generated/*.tex`, prompt files, `paper/paper.pdf`, `reports/paper.pdf` |
+| Website data | `website.py` | run responses, tables, item texts | `site/data/results.json`, drawn by `site/index.html` (Plotly.js) and deployed by `.github/workflows/pages.yml` |
 
 ## Design rules
 
