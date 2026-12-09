@@ -416,6 +416,27 @@ def highlights(tables: dict[str, pd.DataFrame]) -> str:
         f"{retest.ci_low:.2f}–{retest.ci_high:.2f}; preregistered stability threshold 0.90).",
         f"- Asking the same items inside a longer questionnaire changed the exact answer on about "
         f"{1 - pooled_context['answer_agreement'].mean():.0%} of items (R1/R2 vs R3).",
-        "- With only 10 items per cell, no per-model contrast in R1/R2 survives Holm correction.",
+        _small_sample_line(contrast),
+        _random_line(tables["random_responder_tests"]),
     ]
     return "\n".join(lines)
+
+
+def _small_sample_line(contrast: pd.DataFrame) -> str:
+    """Whether any per-model McNemar contrast in the 10-item runs survives Holm correction."""
+    small = contrast.loc[contrast["run_id"].isin(["R1", "R2"]) & contrast["both_reportable"]]
+    surviving = int((small["mcnemar_p_holm"] < 0.05).sum())
+    return (
+        f"- With 10 items per cell, {surviving} of {len(small)} per-model contrasts in R1/R2 "
+        f"survive Holm correction (smallest Holm p = {_p(small['mcnemar_p_holm'].min())})."
+    )
+
+
+def _random_line(randoms: pd.DataFrame) -> str:
+    """H5: how many reportable cells differ from a uniform-random responder after Holm."""
+    reportable = randoms.loc[randoms["reportable"].astype(bool)]
+    differing = int((reportable["binomial_p_holm"] < 0.05).sum())
+    return (
+        f"- Only {differing} of {len(reportable)} reportable model × condition cells differ from "
+        "a uniform-random responder (exact binomial test vs 0.5, Holm-corrected within run)."
+    )
