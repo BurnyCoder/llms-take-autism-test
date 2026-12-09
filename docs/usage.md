@@ -46,14 +46,14 @@ Put them in `.env` (copy `.env.example`) and run with `uv run --env-file .env â€
 
 ## Publishing the dataset
 
-The Hugging Face dataset [BurnyCoder/llms-take-autism-test](https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test) mirrors `results/` without the per-run legacy `model_scores.png`. Its card is `hf/README.md`; run `reproduce` first so its generated blocks are current. Each command needs `hf auth login` and makes one Hub commit.
+The Hugging Face dataset [BurnyCoder/llms-take-autism-test](https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test) mirrors `results/runs`, `results/tables` and `results/figures`. Its card is `hf/README.md`; run `reproduce` first so its generated blocks are current. Each command needs `hf auth login` and makes one Hub commit.
 
 ```bash
 hf upload BurnyCoder/llms-take-autism-test hf/README.md README.md --type dataset
 ```
 
 ```bash
-hf upload BurnyCoder/llms-take-autism-test results/runs runs --type dataset --exclude "*.png"
+hf upload BurnyCoder/llms-take-autism-test results/runs runs --type dataset
 ```
 
 ```bash
