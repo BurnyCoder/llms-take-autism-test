@@ -1,0 +1,100 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from llms_take_autism_test.analysis import summarize_scores
+from llms_take_autism_test.baselines import response_free_baselines
+from llms_take_autism_test.stats import (
+    answer_agreement,
+    condition_contrast,
+    random_responder_tests,
+    wilson_interval,
+)
+
+
+def _row(model, condition, item_id, answer, score, valid=True):
+    return {
+        "model_label": model,
+        "model_family": model.lower(),
+        "resolved_model_id": f"v/{model.lower()}",
+        "condition": condition,
+        "instrument": "aq_adult",
+        "item_id": item_id,
+        "answer": answer,
+        "score": score,
+        "valid": valid,
+    }
+
+
+def test_wilson_interval_matches_closed_form() -> None:
+    # Wilson (1927) score interval for 8/10 at 95%: centre (p + z^2/2n)/(1 + z^2/n).
+    z = 1.959963984540054
+    n, p = 10, 0.8
+    centre = (p + z**2 / (2 * n)) / (1 + z**2 / n)
+    half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / (1 + z**2 / n)
+    low, high = wilson_interval(8, 10)
+    assert low == pytest.approx(centre - half)
+    assert high == pytest.approx(centre + half)
+
+
+def test_random_and_acquiescence_baselines_follow_the_key() -> None:
+    keys = pd.DataFrame(
+        {
+            "instrument": "aq_adult",
+            "item_id": [1, 2, 3, 4],
+            "keyed_response": ["agree"] + ["disagree"] * 3,
+        }
+    )
+    table = response_free_baselines(keys, scope="toy").set_index("baseline")
+    assert table.loc["Uniform-random responder", "expected_score"] == 0.5
+    assert table.loc["All-agree (acquiescence)", "expected_score"] == 0.25
+    assert table.loc["All-disagree", "expected_score"] == 0.75
+
+
+def test_condition_contrast_counts_discordant_items_and_sign_test() -> None:
+    rows = []
+    for model in ("A", "B", "C"):
+        for item in range(1, 11):
+            rows.append(_row(model, "ai_self_report", item, "Definitely Agree", 1))
+            rows.append(
+                _row(
+                    model,
+                    "typical_human_roleplay",
+                    item,
+                    "Definitely Disagree",
+                    1 if item <= 2 else 0,
+                )
+            )
+    df = pd.DataFrame(rows)
+    summary = summarize_scores(df, ["model_label", "model_family", "condition"])
+
+    table, sign = condition_contrast(df, summary)
+
+    first = table.set_index("model_label").loc["A"]
+    assert first["only_self_scores"] == 8 and first["only_roleplay_scores"] == 0
+    assert first["difference_self_minus_roleplay"] == pytest.approx(0.8)
+    assert sign["self_higher"] == 3 and sign["roleplay_higher"] == 0
+    assert sign["sign_test_p"] == pytest.approx(0.25)  # 2 * 0.5**3
+
+
+def test_random_responder_tests_skip_non_reportable_cells() -> None:
+    df = pd.DataFrame(
+        [_row("A", "ai_self_report", i, "Definitely Agree", 1) for i in range(1, 11)]
+        + [_row("B", "ai_self_report", i, "", 0, valid=i == 1) for i in range(1, 11)]
+    )
+    tested = random_responder_tests(summarize_scores(df, ["model_label", "condition"]))
+    assert list(tested["model_label"]) == ["A"]
+    assert tested.iloc[0]["binomial_p_vs_0_5"] == pytest.approx(2 * 0.5**10)
+
+
+def test_answer_agreement_reports_identity_and_kappa() -> None:
+    answers = ["Definitely Agree", "Slightly Agree", "Slightly Disagree", "Definitely Disagree"]
+    first = pd.DataFrame([_row("A", "ai_self_report", i, answers[i % 4], i % 2) for i in range(8)])
+    second = first.copy()
+    second.loc[0, "answer"] = "Slightly Agree"
+
+    table = answer_agreement(first, second, by=["model_label"]).set_index("group")
+
+    assert table.loc["pooled", "items_compared"] == 8
+    assert table.loc["pooled", "answer_agreement"] == pytest.approx(7 / 8)
+    assert table.loc["A", "kappa_point"] == pytest.approx(1.0)

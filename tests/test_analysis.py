@@ -70,7 +70,6 @@ def test_analyze_run_accepts_legacy_pilot_layout(tmp_path, monkeypatch) -> None:
         "\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8"
     )
     monkeypatch.setattr(analysis, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(analysis, "PAPER_GENERATED_DIR", tmp_path / "generated")
 
     analysis.analyze_run("legacy")
 
