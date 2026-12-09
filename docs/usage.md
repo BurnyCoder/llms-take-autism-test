@@ -44,6 +44,28 @@ Put them in `.env` (copy `.env.example`) and run with `uv run --env-file .env â€
 | `summary_*.csv`, `model_scores.png` | Per-run summaries written by `analyze` |
 | `benchmark.log` | Run log; a timestamped copy is in `logs/` |
 
+## Publishing the dataset
+
+The Hugging Face dataset [BurnyCoder/llms-take-autism-test](https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test) mirrors `results/` without the per-run legacy `model_scores.png`. Its card is `hf/README.md`; run `reproduce` first so its generated blocks are current. Each command needs `hf auth login` and makes one Hub commit.
+
+```bash
+hf upload BurnyCoder/llms-take-autism-test hf/README.md README.md --type dataset
+```
+
+```bash
+hf upload BurnyCoder/llms-take-autism-test results/runs runs --type dataset --exclude "*.png"
+```
+
+```bash
+hf upload BurnyCoder/llms-take-autism-test results/tables tables --type dataset
+```
+
+```bash
+hf upload BurnyCoder/llms-take-autism-test results/figures figures --type dataset
+```
+
+The AQ item text is not uploaded: rows carry `item_id`, and the items come from the Autism Research Centre ([terms](https://www.autismresearchcentre.com/research/tests/)).
+
 ## Tests
 
 ```bash
