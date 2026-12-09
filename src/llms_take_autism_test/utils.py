@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -72,3 +73,9 @@ def configure_logging(*log_paths: Path) -> logging.Logger:
         logger.addHandler(file_handler)
 
     return logger
+
+
+def file_sha256(path: Path) -> str | None:
+    """SHA-256 hex digest of a file (hashlib docs: https://docs.python.org/3/library/hashlib.html),
+    or None when the file does not exist."""
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None

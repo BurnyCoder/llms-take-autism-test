@@ -123,9 +123,17 @@ def _write_partial_run(tmp_path) -> None:
     run_dir = tmp_path / "runs" / "partial"
     (run_dir / "raw").mkdir(parents=True)
     resolved = [
-        {"family": family, "vendor": "v", "label": family.upper(), "preferred_id": f"v/{family}",
-         "resolved_id": f"v/{family}", "resolved_name": family, "context_length": 1,
-         "available": True, "resolution_error": None}
+        {
+            "family": family,
+            "vendor": "v",
+            "label": family.upper(),
+            "preferred_id": f"v/{family}",
+            "resolved_id": f"v/{family}",
+            "resolved_name": family,
+            "context_length": 1,
+            "available": True,
+            "resolution_error": None,
+        }
         for family in ("a", "b")
     ]
     (run_dir / "resolved_models.json").write_text(json.dumps(resolved), encoding="utf-8")
@@ -157,7 +165,7 @@ def test_repair_reconstructs_partial_manifest_and_skips_models_never_run(
 
     _write_partial_run(tmp_path)
     monkeypatch.setattr(runner, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(runner, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(
         runner,
         "prepare_question_banks",
@@ -190,7 +198,7 @@ def test_repair_treats_empty_raw_file_as_invalid_not_missing(tmp_path, monkeypat
         "", encoding="utf-8"
     )
     monkeypatch.setattr(runner, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(runner, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
     monkeypatch.setattr(
         runner,
         "prepare_question_banks",

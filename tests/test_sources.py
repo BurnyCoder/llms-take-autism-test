@@ -75,6 +75,30 @@ def test_adult_agree_key_matches_published_key() -> None:
     # these 24 items, disagreement scores 1 on the other 26. Item 1 is disagree-keyed.
     from llms_take_autism_test.config import AQ_ADULT_AGREE_ITEMS
 
-    published_agree = {2, 4, 5, 6, 7, 9, 12, 13, 16, 18, 19, 20, 21, 22, 23, 26, 33, 35, 39, 41,
-                       42, 43, 45, 46}
+    published_agree = {
+        2,
+        4,
+        5,
+        6,
+        7,
+        9,
+        12,
+        13,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26,
+        33,
+        35,
+        39,
+        41,
+        42,
+        43,
+        45,
+        46,
+    }
     assert AQ_ADULT_AGREE_ITEMS == published_agree

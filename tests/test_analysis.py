@@ -70,7 +70,6 @@ def test_analyze_run_accepts_legacy_pilot_layout(tmp_path, monkeypatch) -> None:
         "\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8"
     )
     monkeypatch.setattr(analysis, "RUNS_DIR", tmp_path / "runs")
-    monkeypatch.setattr(analysis, "PAPER_GENERATED_DIR", tmp_path / "generated")
 
     analysis.analyze_run("legacy")
 
@@ -78,3 +77,18 @@ def test_analyze_run_accepts_legacy_pilot_layout(tmp_path, monkeypatch) -> None:
     assert set(chunk_summary["chunk_key"]) == {"all"}
     by_condition = pd.read_csv(run_dir / "summary_by_model_condition.csv")
     assert set(by_condition["valid_normalized_score"]) == {1.0}
+
+
+def test_primary_items_exclude_aq10_duplicates_in_full_runs() -> None:
+    # In full runs the AQ-10 items are verbatim adult items, so the primary cell uses the
+    # 50 adult items only; sampled runs keep both instruments (their items do not overlap).
+    frame = pd.DataFrame(
+        [
+            {"instrument": "aq10", "item_id": 1, "score": 1},
+            {"instrument": "aq_adult", "item_id": 5, "score": 1},
+            {"instrument": "aq_adult", "item_id": 6, "score": 0},
+        ]
+    )
+    full = analysis.primary_items(frame, "full")
+    assert list(full["instrument"]) == ["aq_adult", "aq_adult"]
+    assert len(analysis.primary_items(frame, "sampled")) == 3

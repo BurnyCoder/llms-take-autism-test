@@ -1,0 +1,5 @@
+instrument,condition,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
+aq10,ai_self_report,50,30,16,0.32,0.5333333333333333,20,0.6,False
+aq10,typical_human_roleplay,50,30,2,0.04,0.06666666666666667,20,0.6,False
+aq_adult,ai_self_report,250,150,101,0.404,0.6733333333333333,100,0.6,False
+aq_adult,typical_human_roleplay,250,150,17,0.068,0.11333333333333333,100,0.6,False

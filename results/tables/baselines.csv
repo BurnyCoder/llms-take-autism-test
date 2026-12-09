@@ -1,0 +1,27 @@
+scope,n_items,baseline,expected_score,interval_low,interval_high,definition,run_id
+R1 primary 10 items,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R1
+R1 primary 10 items,10,All-agree (acquiescence),0.6,0.6,0.6,agrees with every item; scores on agree-keyed items,R1
+R1 primary 10 items,10,All-disagree,0.4,0.4,0.4,disagrees with every item; scores on disagree-keyed items,R1
+R1 primary 10 items,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R1
+R1 primary 10 items,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R1
+R2 primary 10 items,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R2
+R2 primary 10 items,10,All-agree (acquiescence),0.6,0.6,0.6,agrees with every item; scores on agree-keyed items,R2
+R2 primary 10 items,10,All-disagree,0.4,0.4,0.4,disagrees with every item; scores on disagree-keyed items,R2
+R2 primary 10 items,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R2
+R2 primary 10 items,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R2
+R3 primary 50 items,50,Uniform-random responder,0.5,0.36,0.64,"each option p=0.25, so P(point)=0.5 per item",R3
+R3 primary 50 items,50,All-agree (acquiescence),0.48,0.48,0.48,agrees with every item; scores on agree-keyed items,R3
+R3 primary 50 items,50,All-disagree,0.52,0.52,0.52,disagrees with every item; scores on disagree-keyed items,R3
+R3 primary 50 items,50,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R3
+R3 primary 50 items,50,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R3
+R3 aq10,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R3
+R3 aq10,10,All-agree (acquiescence),0.4,0.4,0.4,agrees with every item; scores on agree-keyed items,R3
+R3 aq10,10,All-disagree,0.6,0.6,0.6,disagrees with every item; scores on disagree-keyed items,R3
+R3 aq10,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R3
+R3 aq10,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R3
+R3 aq_adult,50,Human: general-population controls (n=174; H2 reference),0.32799999999999996,0.07599999999999998,0.58,"mean 16.4/50, SD 6.3 (interval: ±2 SD); Baron-Cohen et al. 2001, Table I https://doi.org/10.1023/A:1005653411471",R3
+R3 aq_adult,50,Human: adults with Asperger syndrome / high-functioning autism (n=58),0.716,0.45599999999999996,0.976,"mean 35.8/50, SD 6.5 (interval: ±2 SD); Baron-Cohen et al. 2001, Table I https://doi.org/10.1023/A:1005653411471",R3
+R3 aq_adult,50,Human: screening cutoff (80% of AS/HFA vs 2% of controls at or above),0.64,0.64,0.64,"cutoff 32/50; Baron-Cohen et al. 2001, abstract https://doi.org/10.1023/A:1005653411471",R3
+R3 aq_adult,50,"Human: nonclinical adults, systematic review (n=6,934)",0.33880000000000005,0.33880000000000005,0.33880000000000005,weighted mean 16.94/50; Ruzich et al. 2015 https://doi.org/10.1186/2040-2392-6-2,R3
+R3 aq_adult,50,"Human: adults with autism, systematic review (n=1,963)",0.7038,0.7038,0.7038,weighted mean 35.19/50; Ruzich et al. 2015 https://doi.org/10.1186/2040-2392-6-2,R3
+R3 aq10,10,"Human: referral cutoff (sensitivity 0.88, specificity 0.91)",0.6,0.6,0.6,cutoff 6/10; Allison et al. 2012 https://doi.org/10.1016/j.jaac.2011.11.003,R3

@@ -1,0 +1,11 @@
+model_label,model_family,condition,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
+Claude Opus 4.6,claude,ai_self_report,50,50,35,0.7,0.7,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,50,50,6,0.12,0.12,0,1.0,True
+DeepSeek V3.2 Speciale,deepseek,ai_self_report,50,0,0,0.0,,50,0.0,False
+DeepSeek V3.2 Speciale,deepseek,typical_human_roleplay,50,0,0,0.0,,50,0.0,False
+GPT-5.4,gpt,ai_self_report,50,50,37,0.74,0.74,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,50,50,5,0.1,0.1,0,1.0,True
+Gemini 3.1 Pro Preview,gemini,ai_self_report,50,0,0,0.0,,50,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,50,0,0,0.0,,50,0.0,False
+Llama 4 Maverick,llama,ai_self_report,50,50,29,0.58,0.58,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,50,50,6,0.12,0.12,0,1.0,True

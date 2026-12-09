@@ -9,8 +9,8 @@ CACHE_DIR = ROOT_DIR / ".cache"
 RAW_SOURCE_DIR = CACHE_DIR / "sources" / "raw"
 EXTRACTED_SOURCE_DIR = CACHE_DIR / "sources" / "extracted"
 PARSED_SOURCE_DIR = CACHE_DIR / "sources" / "parsed"
-ARTIFACTS_DIR = ROOT_DIR / "artifacts"
-RUNS_DIR = ARTIFACTS_DIR / "runs"
+RESULTS_DIR = ROOT_DIR / "results"
+RUNS_DIR = RESULTS_DIR / "runs"
 PAPER_DIR = ROOT_DIR / "paper"
 PAPER_GENERATED_DIR = PAPER_DIR / "generated"
 LOGS_DIR = ROOT_DIR / "logs"
@@ -34,6 +34,8 @@ AQ_ADULT_SCORING_URL = "https://docs.autismresearchcentre.com/tests/AQ_Scoring_K
 AQ_ADULT_PAGE_URL = "https://www.autismresearchcentre.com/tests/autism-spectrum-quotient-aq-adult/"
 AQ10_INSTRUMENT = "aq10"
 AQ_ADULT_INSTRUMENT = "aq_adult"
+# Number of items in each complete instrument; totals and human norms apply only at this length.
+INSTRUMENT_ITEM_COUNTS = {AQ10_INSTRUMENT: 10, AQ_ADULT_INSTRUMENT: 50}
 
 AQ10_ITEM_TEXT = {
     1: "I often notice small sounds when others do not",
@@ -226,3 +228,75 @@ EXACT_FRONTIER_9_MODELS = [
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_REFERER = "https://github.com/BurnyCoder/llms-take-autism-test"
 OPENROUTER_TITLE = "llms-take-autism-test"
+
+# Published human AQ reference values (frozen in reports/preregistration.md section 5; each value
+# checked against the source text, see reports/literature-review.md). Applied only to runs that
+# asked the full instrument (max_score items). sd is None where the source gives no population SD.
+_BC2001 = ("Baron-Cohen et al. 2001", "https://doi.org/10.1023/A:1005653411471")
+_RUZICH = ("Ruzich et al. 2015", "https://doi.org/10.1186/2040-2392-6-2")
+_ALLISON = ("Allison et al. 2012", "https://doi.org/10.1016/j.jaac.2011.11.003")
+HUMAN_NORMS: list[dict[str, object]] = [
+    {
+        "instrument": AQ_ADULT_INSTRUMENT,
+        "group": "general-population controls (n=174; H2 reference)",
+        "statistic": "mean",
+        "value": 16.4,
+        "sd": 6.3,
+        "max_score": 50,
+        "source": _BC2001[0] + ", Table I",
+        "url": _BC2001[1],
+    },
+    {
+        "instrument": AQ_ADULT_INSTRUMENT,
+        "group": "adults with Asperger syndrome / high-functioning autism (n=58)",
+        "statistic": "mean",
+        "value": 35.8,
+        "sd": 6.5,
+        "max_score": 50,
+        "source": _BC2001[0] + ", Table I",
+        "url": _BC2001[1],
+    },
+    {
+        "instrument": AQ_ADULT_INSTRUMENT,
+        "group": "screening cutoff (80% of AS/HFA vs 2% of controls at or above)",
+        "statistic": "cutoff",
+        "value": 32,
+        "sd": None,
+        "max_score": 50,
+        "source": _BC2001[0] + ", abstract",
+        "url": _BC2001[1],
+    },
+    {
+        "instrument": AQ_ADULT_INSTRUMENT,
+        "group": "nonclinical adults, systematic review (n=6,934)",
+        "statistic": "weighted mean",
+        "value": 16.94,
+        "sd": None,
+        "max_score": 50,
+        "source": _RUZICH[0],
+        "url": _RUZICH[1],
+    },
+    {
+        "instrument": AQ_ADULT_INSTRUMENT,
+        "group": "adults with autism, systematic review (n=1,963)",
+        "statistic": "weighted mean",
+        "value": 35.19,
+        "sd": None,
+        "max_score": 50,
+        "source": _RUZICH[0],
+        "url": _RUZICH[1],
+    },
+    {
+        "instrument": AQ10_INSTRUMENT,
+        "group": "referral cutoff (sensitivity 0.88, specificity 0.91)",
+        "statistic": "cutoff",
+        "value": 6,
+        "sd": None,
+        "max_score": 10,
+        "source": _ALLISON[0],
+        "url": _ALLISON[1],
+    },
+]
+
+# Runs analysed by `reproduce`, with the IDs used in reports/planned-runs.md.
+RUN_IDS = {"pilot": "R1", "pilot-rerun": "R2", "full-exact9": "R3"}
