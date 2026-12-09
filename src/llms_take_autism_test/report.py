@@ -70,6 +70,13 @@ ROW_KEY = ["model_family", "condition", "instrument", "item_id"]
 
 
 def reproduce(build_pdf: bool = True) -> None:
+    """Regenerate every published artefact from the saved runs, offline (the steps in the module
+    docstring).
+
+    Writes `results/tables/*.csv`, `results/figures/*`, every generated Markdown block,
+    `paper/generated/*`, `site/data/results.json` and, unless `build_pdf=False`, the paper PDF.
+    The output is byte-identical across runs; a Markdown file naming an unknown block raises.
+    """
     configure_logging(timestamped_log_path(LOGS_DIR, "reproduce"))
     LOGGER.info("Reproducing all tables, figures and generated text offline (no API calls)")
     runs = {label: load_run(label) for label in RUN_IDS}
@@ -130,6 +137,9 @@ def compare_rows(stored: list[dict], rescored: list[dict]) -> list[tuple]:
 
 
 def build_tables(runs: dict[str, dict]) -> dict[str, pd.DataFrame]:
+    """All cross-run tables by name (each becomes `results/tables/<name>.csv`): scores with Wilson
+    CIs, totals, baselines, condition contrasts and sign tests, random-responder tests,
+    test-retest and context agreement, output failures, and the run overview."""
     tagged = {label: _tag(run) for label, run in runs.items()}
     tables: dict[str, pd.DataFrame] = {
         "scores_by_model_condition": pd.concat(
@@ -233,6 +243,8 @@ def output_failures(run: dict) -> pd.DataFrame:
 
 
 def _failure_kind(raw_path: Path, parsed: bool) -> str:
+    """Why a chunk has no valid answers: `api_error` (error sentinel, no raw file), `missing`,
+    `empty` (saved but blank text), or `unparsable` (text broke the TSV contract)."""
     if parsed:
         return "parsed"
     if not raw_path.exists():
@@ -243,10 +255,12 @@ def _failure_kind(raw_path: Path, parsed: bool) -> str:
 
 
 def _tag(run: dict) -> dict[str, str]:
+    """Columns that identify a run in every cross-run table (`run_id` R1–R3, `run_label` folder)."""
     return {"run_id": run["run_id"], "run_label": run["label"]}
 
 
 def _pairs(runs: dict, tagged: dict) -> list[tuple[dict, dict]]:
+    """(run, tag) pairs in run order, for building one table per run and concatenating them."""
     return [(runs[label], tagged[label]) for label in runs]
 
 
@@ -258,6 +272,7 @@ def _with_totals(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _baselines(run: dict) -> pd.DataFrame:
+    """Response-free baselines for the run's primary item set, plus each instrument in full runs."""
     scope = run["manifest"].get("question_scope", "sampled")
     primary = item_keys(run["primary_responses"])
     frames = [response_free_baselines(primary, f"{run['run_id']} primary {len(primary)} items")]
@@ -275,6 +290,8 @@ def _baselines(run: dict) -> pd.DataFrame:
 
 
 def _overview(run: dict) -> dict[str, object]:
+    """One `run_overview` row: date, scope, status, models requested / answered / never reached,
+    invalid rows."""
     manifest, responses = run["manifest"], run["responses"]
     requested = manifest.get("requested_model_ids") or [
         model["resolved_id"] for model in manifest["resolved_models"]
@@ -294,6 +311,8 @@ def _overview(run: dict) -> dict[str, object]:
 
 
 def _block_files() -> list:
+    """Markdown files whose generated blocks `reproduce` fills: README, AGENTS, docs/, reports/,
+    hf/."""
     files = [ROOT_DIR / "README.md", ROOT_DIR / "AGENTS.md"]
     for folder in ("docs", "reports", "hf"):  # hf/README.md is the Hugging Face dataset card
         files += sorted((ROOT_DIR / folder).rglob("*.md")) if (ROOT_DIR / folder).exists() else []

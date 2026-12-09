@@ -48,6 +48,8 @@ CONTEXT_WORDS = {
 
 
 def write_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> None:
+    """Write the macros, tables and prompt files that `paper/paper.tex` inputs from
+    `paper/generated/`."""
     out = ensure_dir(GENERATED_DIR)
     files = {
         "numbers.tex": numbers(tables),
@@ -65,6 +67,9 @@ def write_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> None:
 
 
 def _latex(frame: pd.DataFrame, align: str) -> str:
+    """LaTeX tabular via `DataFrame.to_latex` (needs jinja2;
+    https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_latex.html), special characters
+    escaped."""
     return frame.to_latex(index=False, escape=True, column_format=align)
 
 
@@ -148,6 +153,7 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
 
 
 def _join(items: list[str]) -> str:
+    """Comma-separated list, or `none` when empty."""
     return ", ".join(items) if items else "none"
 
 
@@ -243,6 +249,7 @@ def _norm_facts(tables: dict[str, pd.DataFrame]) -> dict[str, str]:
 
 
 def runs_table(overview: pd.DataFrame) -> str:
+    """Paper table of runs: date, scope, status, models reached / requested, unparsable answers."""
     frame = overview.assign(
         date=overview["created_at"].str.slice(0, 10),
         models=overview["models_with_responses"].astype(str)
@@ -275,6 +282,7 @@ def scores_table(scores: pd.DataFrame) -> str:
     """Valid-only score [Wilson 95% CI] and coverage per run x model x condition."""
 
     def cell(row: pd.Series) -> str:
+        """`score [CI]`, or `N/A (parsed/asked)` below the coverage threshold."""
         if not bool(row["reportable"]):
             return f"N/A ({int(row['valid_items'])}/{int(row['item_count'])})"
         return f"{row['valid_normalized_score']:.2f} [{row['ci_low']:.2f}, {row['ci_high']:.2f}]"
@@ -309,6 +317,8 @@ def totals_table(by_instrument: pd.DataFrame) -> str:
 
 
 def baselines_table(baselines: pd.DataFrame) -> str:
+    """Paper table of response-free baselines and human references (`exact` when there is no
+    interval)."""
     frame = baselines.assign(
         interval=baselines.apply(
             lambda row: (

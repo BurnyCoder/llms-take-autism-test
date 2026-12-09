@@ -167,11 +167,15 @@ def answer_agreement(first: pd.DataFrame, second: pd.DataFrame, by: list[str]) -
 
 
 def _valid(responses: pd.DataFrame) -> pd.DataFrame:
+    """Parsed rows only, with the cell keys, served model id, answer and point (for agreement
+    joins)."""
     keep = responses.loc[responses["valid"].astype(bool)]
     return keep[[*CELL_KEYS, "resolved_model_id", "answer", "score"]]
 
 
 def _paired_scores(responses: pd.DataFrame, model: str) -> pd.DataFrame:
+    """One model's points per item under both conditions, keeping items parsed in both (McNemar
+    pairs)."""
     rows = responses.loc[(responses["model_label"] == model) & responses["valid"].astype(bool)]
     wide = rows.pivot_table(
         index=["instrument", "item_id"], columns="condition", values="score", aggfunc="first"

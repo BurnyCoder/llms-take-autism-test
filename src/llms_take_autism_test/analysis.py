@@ -1,3 +1,11 @@
+"""Per-run scoring summaries: points, coverage and the valid-only score per model × condition.
+
+Global context: `analyze_run` (CLI `analyze`) writes the `summary_*.csv` files and
+`model_scores.png` inside each run folder; `report.reproduce` re-runs it on every rescored run and
+builds the cross-run tables in `results/tables/` from its summaries. Cells below
+`MIN_REPORTABLE_COVERAGE` parsed items are marked not reportable instead of scored as low.
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -5,7 +13,9 @@ from pathlib import Path
 import matplotlib
 import pandas as pd
 
-matplotlib.use("Agg")
+matplotlib.use(
+    "Agg"
+)  # file-only backend: no display needed (https://matplotlib.org/stable/users/explain/figure/backends.html)
 import matplotlib.pyplot as plt
 
 from llms_take_autism_test.baselines import item_keys, response_free_baselines

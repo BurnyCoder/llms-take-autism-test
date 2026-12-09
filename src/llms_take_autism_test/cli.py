@@ -1,3 +1,10 @@
+"""Command-line interface (Typer, https://typer.tiangolo.com/) for every pipeline stage.
+
+Global context: each command is a thin wrapper that maps CLI options onto one function in
+`runner.py`, `analysis.py`, `paper.py` or `report.py`. Only `run` and `all` call OpenRouter
+(they cost credits); every other command works offline on files under `results/`.
+"""
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -23,6 +30,8 @@ def prepare(
     question_scope: Annotated[str, typer.Option("--question-scope")] = DEFAULT_QUESTION_SCOPE,
     model_set: Annotated[str, typer.Option("--model-set")] = DEFAULT_MODEL_SET,
 ) -> None:
+    """Download and parse the AQ sources; write `results/benchmark_manifest.json` (items, chunks,
+    models). No API calls."""
     prepare_pipeline(
         force_download=force_download,
         question_scope=question_scope,
@@ -37,6 +46,8 @@ def run(
     question_scope: Annotated[str, typer.Option("--question-scope")] = DEFAULT_QUESTION_SCOPE,
     model_set: Annotated[str, typer.Option("--model-set")] = DEFAULT_MODEL_SET,
 ) -> None:
+    """Query every model × condition × chunk through OpenRouter into `results/runs/<label>/` (costs
+    credits)."""
     run_benchmark(
         run_label=run_label,
         force_download=force_download,
@@ -51,6 +62,8 @@ def analyze_command(
     question_scope: Annotated[str | None, typer.Option("--question-scope")] = None,
     model_set: Annotated[str | None, typer.Option("--model-set")] = None,
 ) -> None:
+    """Write the per-run summary CSVs and figure from `responses.jsonl`; the options must match the
+    run."""
     analyze_run(
         run_label=run_label,
         expected_question_scope=question_scope,
@@ -78,6 +91,8 @@ def repair_run_command(
     question_scope: Annotated[str | None, typer.Option("--question-scope")] = None,
     model_set: Annotated[str | None, typer.Option("--model-set")] = None,
 ) -> None:
+    """Rebuild `responses.jsonl` (and a manifest for interrupted runs) by re-parsing the saved raw
+    files."""
     repair_run_from_raw(
         run_label=run_label,
         expected_question_scope=question_scope,
@@ -103,4 +118,5 @@ def all(
 
 
 def main() -> None:
+    """Entry point of the `llms-take-autism-test` console script."""
     app()

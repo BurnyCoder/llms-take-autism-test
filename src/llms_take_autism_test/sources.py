@@ -1,3 +1,12 @@
+"""Questionnaire sources: download the official ARC files, extract text, parse items and keys.
+
+Global context: every prompt and score depends on these item banks. The two files
+(`AQ10.pdf`, `AQ_Scoring_Key.doc`, from the Autism Research Centre) are pinned by SHA-256 in
+`config.SOURCE_SHA256`, so a changed upstream file stops the pipeline instead of silently
+changing items. Parsed banks are cached in `.cache/sources/parsed/*.json`, which
+`load_question_banks` reads without network access.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -28,6 +37,8 @@ LOGGER = logging.getLogger("llms_take_autism_test")
 
 
 def download_sources(force: bool = False) -> dict[str, Path]:
+    """Download each source unless cached (or when `force`), verify its SHA-256, return the
+    paths."""
     ensure_dir(RAW_SOURCE_DIR)
     targets = {
         AQ10_INSTRUMENT: (AQ10_SOURCE_URL, RAW_SOURCE_DIR / "AQ10.pdf"),
@@ -57,6 +68,8 @@ def verify_source(path: Path, expected_sha256: str) -> None:
 
 
 def _extract_pdf_text(pdf_path: Path) -> str:
+    """PDF text via poppler's `pdftotext -layout` (keeps the column layout), written to stdout
+    (`-`)."""
     extracted = subprocess.run(
         ["pdftotext", "-layout", str(pdf_path), "-"],
         check=True,
@@ -67,6 +80,11 @@ def _extract_pdf_text(pdf_path: Path) -> str:
 
 
 def _extract_doc_text(doc_path: Path) -> str:
+    """Printable runs of at least 6 characters from the legacy Word `.doc` (GNU `strings -n 6`).
+
+    `antiword` is not installable here, so the binary is mined for text; this splits words at
+    apostrophes and line breaks, which `_normalize_doc_text` and `_cleanup_question_text` repair.
+    """
     extracted = subprocess.run(
         ["strings", "-n", "6", str(doc_path)],
         check=True,
@@ -77,6 +95,14 @@ def _extract_doc_text(doc_path: Path) -> str:
 
 
 def parse_aq10_text(text: str, expected_count: int | None = None) -> list[QuestionnaireItem]:
+    """AQ-10 items from the extracted PDF text.
+
+    Item numbers come from the question block (between "Please tick one option" and
+    "SCORING:"), and each item's key from the PDF's own scoring sentences ("Score 1 point for
+    Definitely or Slightly Agree/Disagree on each of items …"). The wording comes from
+    `config.AQ10_ITEM_TEXT`, because the layout text wraps each sentence around its item number.
+    Raises if an item has no key or the count differs from `expected_count`.
+    """
     lines = [line.rstrip() for line in text.splitlines()]
     item_ids: set[int] = set()
     current_id: int | None = None
@@ -146,6 +172,14 @@ def parse_aq10_text(text: str, expected_count: int | None = None) -> list[Questi
 
 
 def parse_adult_aq_text(text: str, expected_count: int | None = None) -> list[QuestionnaireItem]:
+    """Adult AQ items from the `strings` output of the scoring-key `.doc`.
+
+    Skips everything before the "Responses that score 1 point are marked" line, drops headers
+    and short layout tokens, then joins lines until a sentence ends in `.`, `?` or `).`; item
+    numbers are the sentence order. The key is marked by formatting that `strings` cannot see,
+    so it comes from `config.AQ_ADULT_AGREE_ITEMS`, hand-encoded from the official ARC key; the
+    two sentences the extraction garbles come from `config.AQ_ADULT_TEXT_OVERRIDES`.
+    """
     cleaned_text = _normalize_doc_text(text)
     lines = [line.strip() for line in cleaned_text.splitlines()]
     filtered: list[str] = []
@@ -213,6 +247,8 @@ def parse_adult_aq_text(text: str, expected_count: int | None = None) -> list[Qu
 
 
 def prepare_question_banks(force_download: bool = False) -> dict[str, list[QuestionnaireItem]]:
+    """Download/verify, extract and parse both sources (10 and 50 items), and refresh the JSON
+    cache."""
     ensure_dir(EXTRACTED_SOURCE_DIR)
     ensure_dir(PARSED_SOURCE_DIR)
     source_paths = download_sources(force=force_download)
@@ -239,6 +275,8 @@ def prepare_question_banks(force_download: bool = False) -> dict[str, list[Quest
 
 
 def load_question_banks() -> dict[str, list[QuestionnaireItem]]:
+    """Item banks from the parsed cache written by `prepare_question_banks` (no network, no
+    parsing)."""
     aq10_records = read_json(PARSED_SOURCE_DIR / "aq10.json")
     aq_adult_records = read_json(PARSED_SOURCE_DIR / "aq_adult.json")
     return {
@@ -248,14 +286,18 @@ def load_question_banks() -> dict[str, list[QuestionnaireItem]]:
 
 
 def _parse_number_list(segment: str) -> set[int]:
+    """Every integer in a phrase such as "1, 7, 8 and 10"."""
     return {int(match) for match in re.findall(r"\d+", segment)}
 
 
 def _needs_tight_join(buffer: str, line: str) -> bool:
+    """True when `buffer` ends in a word fragment that `strings` cut at an apostrophe
+    ("I" + "m", "don" + "t"), so the next line joins without a space."""
     return buffer.endswith(("I", "can", "don", "isn", "it", "people", "character"))
 
 
 def _normalize_doc_text(text: str) -> str:
+    """Rejoin contractions that the `.doc` stores with a line break in place of the apostrophe."""
     replacements = {
         "I\nm": "I'm",
         "I\nve": "I've",
@@ -274,6 +316,8 @@ def _normalize_doc_text(text: str) -> str:
 
 
 def _cleanup_question_text(text: str) -> str:
+    """Collapse whitespace and restore apostrophes lost when fragments were joined tightly ("Im " ->
+    "I'm ")."""
     cleaned = normalize_whitespace(text)
     replacements = {
         "Im ": "I'm ",

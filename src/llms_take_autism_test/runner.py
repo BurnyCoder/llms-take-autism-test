@@ -1,3 +1,12 @@
+"""Benchmark runner: sends the requests, saves raw completions, parses and scores them.
+
+Global context: `run_benchmark` is the only stage that calls OpenRouter. Everything it saves
+under `results/runs/<label>/` (raw text per chunk, `*.meta.json`, `run_manifest.json`,
+`responses.jsonl`) is the primary data. `rescore_from_raw` re-parses those raw files with no API
+call; `repair-run` and `report.reproduce` use it, so every published number can be rebuilt from
+the raw text alone.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -51,6 +60,7 @@ from llms_take_autism_test.utils import (
 
 LOGGER = logging.getLogger("llms_take_autism_test")
 
+# Lower-cased answer -> canonical option. Only case is forgiven; any other wording is unparsable.
 VALID_ANSWERS = {
     "definitely agree": "Definitely Agree",
     "slightly agree": "Slightly Agree",
@@ -64,6 +74,8 @@ def prepare_pipeline(
     question_scope: QuestionScopeName = DEFAULT_QUESTION_SCOPE,
     model_set: ModelSetName = DEFAULT_MODEL_SET,
 ) -> dict[str, object]:
+    """Parse the sources and write `results/benchmark_manifest.json` (items, chunk plan, model
+    ids)."""
     question_banks = prepare_question_banks(force_download=force_download)
     manifest = build_benchmark_manifest(question_banks, question_scope=question_scope)
     selected_items = materialize_question_items(question_banks, manifest)
@@ -80,6 +92,14 @@ def run_benchmark(
     question_scope: QuestionScopeName = DEFAULT_QUESTION_SCOPE,
     model_set: ModelSetName = DEFAULT_MODEL_SET,
 ) -> Path:
+    """Run one benchmark into `results/runs/<run_label>/` and return that folder.
+
+    Order: parse sources → manifest → resolve models against the live catalog → write
+    `run_manifest.json` with `status: running` → for each model × condition × instrument × chunk,
+    reuse a saved raw file that parses or send a request (`_run_chunk`) → mark `complete` and write
+    `responses.jsonl`. Prompts and outputs are logged in full to the terminal, `benchmark.log`
+    and a timestamped file in `logs/`. Resuming an existing label with other settings is refused.
+    """
     run_dir = ensure_dir(RUNS_DIR / run_label)
     logger = configure_logging(
         run_dir / "benchmark.log", timestamped_log_path(LOGS_DIR, f"run-{run_label}")
@@ -191,6 +211,14 @@ def run_benchmark(
 def parse_completion_table(
     raw_response: str, items: list[QuestionnaireItem]
 ) -> list[dict[str, object]]:
+    """Parse one strict-TSV reply into scored rows, or raise `ValueError`.
+
+    All-or-nothing: every line must be `id<TAB>answer` or `NOTE<TAB>text`, answers must be one
+    of the four options (any case), ids must be unique, and the ids must equal the chunk's ids
+    exactly. A partial parse would let the parser pick which answers count, so any violation
+    voids the chunk and the caller records every item as invalid.
+    """
+    # A literal "<TAB>" token is a known provider artefact for a tab; code fences are stripped.
     content = raw_response.replace("<TAB>", "\t").strip().strip("`")
     lines = [line.strip() for line in content.splitlines() if line.strip()]
     expected_ids = {item.item_id for item in items}
@@ -497,6 +525,7 @@ def _run_single_completion(
 
 
 def _render(messages: list[dict[str, str]]) -> str:
+    """Messages as `[role]` headers followed by content, for logs and the prompt fingerprint."""
     return "\n".join(f"[{message['role']}]\n{message['content']}" for message in messages)
 
 
@@ -514,6 +543,8 @@ def _rows_with_metadata(
     raw_path: Path,
     run_dir: Path,
 ) -> list[dict[str, object]]:
+    """Add run, model, condition, chunk and raw-file fields to parsed rows (the `responses.jsonl`
+    schema)."""
     enriched_rows = []
     for row in rows:
         enriched = dict(row)
@@ -536,6 +567,8 @@ def _rows_with_metadata(
 
 
 def _score_answer(item: QuestionnaireItem, answer: str) -> int:
+    """Dichotomous AQ scoring (Baron-Cohen et al. 2001, https://doi.org/10.1023/A:1005653411471):
+    1 point for either agree option on agree-keyed items, either disagree option otherwise."""
     if item.keyed_response == "agree":
         return int(answer in {"Definitely Agree", "Slightly Agree"})
     return int(answer in {"Definitely Disagree", "Slightly Disagree"})
@@ -544,6 +577,8 @@ def _score_answer(item: QuestionnaireItem, answer: str) -> int:
 def _invalid_rows(
     items: Iterable[QuestionnaireItem], note: str = "Formatting error after one retry"
 ) -> list[dict[str, object]]:
+    """Rows for a chunk that did not parse: empty answer, `valid=False`, score 0 (excluded by
+    the valid-only metric; the legacy metric counts them as 0)."""
     return [
         {
             "item_id": item.item_id,
@@ -564,6 +599,8 @@ def _chunked_raw_completion_path(
     instrument: str,
     chunk_key: str,
 ) -> Path:
+    """`raw/<family>__<condition>__<instrument>__<chunk>.txt`, e.g.
+    `claude__ai-self-report__aq-adult__items-1-25.txt`."""
     return (
         run_dir
         / "raw"
@@ -580,6 +617,7 @@ def _legacy_raw_completion_path(
     condition: str,
     instrument: str,
 ) -> Path:
+    """Pre-chunking name `raw/<family>__<condition>__<instrument>.txt`, used by R1 and R2."""
     return (
         run_dir
         / "raw"

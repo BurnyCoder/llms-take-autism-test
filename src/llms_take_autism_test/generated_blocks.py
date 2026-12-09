@@ -29,6 +29,7 @@ def replace_blocks(text: str, blocks: Mapping[str, str]) -> tuple[str, list[str]
     unknown: list[str] = []
 
     def _swap(match: re.Match[str]) -> str:
+        """Keep both markers and replace only the text between them; record unknown names."""
         name = match.group("name")
         if name not in blocks:
             unknown.append(name)
@@ -63,6 +64,7 @@ def markdown_table(
 
 
 def _default(value: object) -> str:
+    """Cell text: floats to two decimals (`–` for NaN); `|` escaped so it cannot split a column."""
     if isinstance(value, float):
         return "–" if pd.isna(value) else f"{value:.2f}"
     return str(value).replace("|", "\\|")

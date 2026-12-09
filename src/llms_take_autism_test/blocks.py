@@ -25,6 +25,8 @@ SHORT = {SELF: "self", ROLE: "human"}
 
 
 def build_blocks(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> dict[str, str]:
+    """Every generated Markdown block by name; `reproduce` fails on a file that names any other
+    block."""
     return {
         "highlights": highlights(tables),
         "eval-summary": eval_summary(tables),
@@ -51,6 +53,7 @@ def build_blocks(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> dict
 
 
 def _cell(row: pd.Series | None) -> str:
+    """Score cell: `**score** [CI]`, `N/A (parsed/asked parsed)` below coverage, or `not run`."""
     if row is None:
         return "not run"
     if not bool(row["reportable"]):
@@ -59,12 +62,14 @@ def _cell(row: pd.Series | None) -> str:
 
 
 def _p(value: float) -> str:
+    """p-value text: three decimals, `<0.001` below that, `–` when undefined."""
     if pd.isna(value):
         return "–"
     return "<0.001" if value < 0.001 else f"{value:.3f}"
 
 
 def run_overview(overview: pd.DataFrame) -> str:
+    """Run matrix: date, scope, status, models queried, models never reached, unparsable answers."""
     frame = overview.assign(
         date=overview["created_at"].str.slice(0, 16).str.replace("T", " "),
         unparsable=overview["invalid_rows"].astype(str) + " / " + overview["item_rows"].astype(str),
@@ -159,12 +164,15 @@ def full_aq_totals(by_instrument: pd.DataFrame) -> str:
 
 
 def _total(value: float | None, parsed: float | None, maximum: int) -> str:
+    """Raw instrument total in bold, or `N/A (parsed/maximum parsed)` when the instrument is
+    incomplete."""
     if value is None or pd.isna(value):
         return f"N/A ({int(parsed or 0)}/{maximum} parsed)"
     return f"**{int(value)}**"
 
 
 def baselines(table: pd.DataFrame) -> str:
+    """Response-free baselines per item scope: expected score, Binomial 95% interval, definition."""
     frame = table.loc[table["baseline"].notna()].assign(
         interval=lambda f: [
             f"[{low:.2f}, {high:.2f}]" if low != high else "–"
@@ -182,6 +190,8 @@ def baselines(table: pd.DataFrame) -> str:
 
 
 def condition_contrast(contrast: pd.DataFrame, signs: pd.DataFrame) -> str:
+    """Self-report minus roleplay per model (both cells reportable), with McNemar p-values and the
+    per-run sign test across models."""
     frame = contrast.loc[contrast["both_reportable"]][
         [
             "run_id",
@@ -235,6 +245,8 @@ def condition_contrast(contrast: pd.DataFrame, signs: pd.DataFrame) -> str:
 
 
 def random_tests(table: pd.DataFrame) -> str:
+    """Per-cell exact binomial test of the points against a uniform-random responder
+    (P(point) = 0.5), raw and Holm-adjusted within each run."""
     frame = table[
         [
             "run_id",
@@ -261,7 +273,10 @@ def random_tests(table: pd.DataFrame) -> str:
 
 
 def stability(retest: pd.DataFrame, context: pd.DataFrame) -> str:
+    """Two tables: test-retest (R1 vs R2) and request-context agreement, per model and pooled."""
+
     def _fmt(frame: pd.DataFrame, first: str) -> str:
+        """Agreement table with the comparison column `first`, rates and CIs to two decimals."""
         shown = frame[
             [
                 first,
@@ -314,6 +329,7 @@ def prompt_text(condition: str) -> str:
 
 
 def prompt_example() -> str:
+    """The exact AQ-10 prompts of both conditions as fenced text blocks."""
     return "\n\n".join(
         f"`{condition}`:\n\n```text\n{prompt_text(condition)}\n```"
         for condition in CONDITION_LABELS
@@ -348,6 +364,8 @@ def output_example_frame(responses: pd.DataFrame) -> tuple[pd.DataFrame, dict[st
 
 
 def output_examples(responses: pd.DataFrame) -> str:
+    """Side-by-side answers of one model under both conditions, with the key and the point
+    earned."""
     frame, notes = output_example_frame(responses)
     table = pd.DataFrame(
         {

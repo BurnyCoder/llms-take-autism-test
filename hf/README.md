@@ -95,7 +95,7 @@ The GitHub README covers per-model scores, baselines, condition contrasts and fa
 | `runs/<label>/run_manifest.json` | Request settings, resolved model ids, run status, and the models never reached |
 | `runs/<label>/resolved_models.json` | Requested OpenRouter id → resolved id and name, with context length |
 | `runs/<label>/benchmark.log` | Timestamped run log |
-| `runs/<label>/summary_*.csv` | Per-run summaries written at run time |
+| `runs/<label>/summary_*.csv`, `model_scores.png` | Per-run summaries and score chart (rewritten by `reproduce`) |
 | `tables/*.csv` | Cross-run analysis tables from `reproduce` (the dataset config `scores` is `scores_by_model_condition.csv`) |
 | `figures/*` | Figures from `reproduce`, including the animated per-item answer GIF |
 
