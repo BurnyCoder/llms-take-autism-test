@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+from pathlib import Path
 
 import pandas as pd
 
@@ -22,6 +23,8 @@ from llms_take_autism_test import blocks, figures, paper_inputs
 from llms_take_autism_test.analysis import analyze_run
 from llms_take_autism_test.baselines import human_norm_rows, item_keys, response_free_baselines
 from llms_take_autism_test.config import (
+    AQ10_ADULT_ITEM_MAP,
+    AQ10_INSTRUMENT,
     AQ_ADULT_INSTRUMENT,
     INSTRUMENT_ITEM_COUNTS,
     LOGS_DIR,
@@ -32,7 +35,7 @@ from llms_take_autism_test.config import (
 )
 from llms_take_autism_test.generated_blocks import update_file
 from llms_take_autism_test.paper import compile_paper
-from llms_take_autism_test.runner import rescore_from_raw
+from llms_take_autism_test.runner import error_path, rescore_from_raw
 from llms_take_autism_test.stats import (
     add_wilson,
     answer_agreement,
@@ -52,7 +55,17 @@ from llms_take_autism_test.utils import (
 LOGGER = logging.getLogger("llms_take_autism_test")
 TABLES_DIR = RESULTS_DIR / "tables"
 FIGURES_DIR = RESULTS_DIR / "figures"
-COMPARE_FIELDS = ["answer", "valid", "score", "keyed_response"]
+COMPARE_FIELDS = [
+    "answer",
+    "valid",
+    "score",
+    "keyed_response",
+    "model_label",
+    "resolved_model_id",
+    "chunk_key",  # absent from R1/R2 rows, which predate chunking
+    "raw_completion_file",
+    "note",  # compared on parsed rows only: it is the model's own NOTE line there
+]
 ROW_KEY = ["model_family", "condition", "instrument", "item_id"]
 
 
@@ -103,9 +116,10 @@ def load_run(label: str) -> dict[str, object]:
 
 
 def compare_rows(stored: list[dict], rescored: list[dict]) -> list[tuple]:
-    """Rows whose answer, validity, score or key differ between stored and rescored data."""
-    left = pd.DataFrame(stored).set_index(ROW_KEY)[COMPARE_FIELDS]
-    right = pd.DataFrame(rescored).set_index(ROW_KEY)[COMPARE_FIELDS]
+    """Rows whose COMPARE_FIELDS (those present in both files) differ."""
+    left, right = pd.DataFrame(stored), pd.DataFrame(rescored)
+    fields = [field for field in COMPARE_FIELDS if field in left and field in right]
+    left, right = _comparable(left, fields), _comparable(right, fields)
     if set(left.index) != set(right.index):
         return [("row sets differ", len(left), len(right))]
     right = right.loc[left.index]
@@ -147,13 +161,83 @@ def build_tables(runs: dict[str, dict]) -> dict[str, pd.DataFrame]:
             for name, by in (("model", ["model_label"]), ("condition", ["condition"]))
         ]
     ).drop_duplicates(subset=["group"])
-    tables["context_ablation"] = pd.concat(
-        [
-            answer_agreement(first, full, by=["model_label"]).assign(comparison=name)
-            for name, first in (("R1 vs R3", pilot), ("R2 vs R3", rerun))
-        ]
-    )
+    tables["context_ablation"] = _context_ablation(pilot, rerun, full)
+    tables["output_failures"] = pd.concat([output_failures(run) for run in runs.values()])
     return tables
+
+
+def _comparable(frame: pd.DataFrame, fields: list[str]) -> pd.DataFrame:
+    """`fields` indexed by ROW_KEY; invalid rows' notes are our own labels, so blank them."""
+    frame = frame.assign(note=frame["note"].where(frame["valid"].astype(bool), ""))
+    return frame.set_index(ROW_KEY)[fields]
+
+
+def _context_ablation(pilot: pd.DataFrame, rerun: pd.DataFrame, full: pd.DataFrame) -> pd.DataFrame:
+    """Same items in different requests, with the controls the review asked for.
+
+    - R1/R2 vs R3: 5-item sampled requests vs the 10-item AQ-10 or 25-item adult chunk.
+    - R1 vs R2 restricted to the models in that comparison: the matched test-retest baseline.
+    - R3 AQ-10 vs R3 adult: the same 10 items asked twice inside one run (within-run control).
+    """
+    frames = [
+        answer_agreement(first, full, by=["model_label"]).assign(comparison=name)
+        for name, first in (("R1 vs R3", pilot), ("R2 vs R3", rerun))
+    ]
+    matched = full["model_label"].isin(pilot["model_label"]) & full["valid"].astype(bool)
+    models = set(full.loc[matched, "model_label"])
+    frames.append(
+        answer_agreement(
+            pilot.loc[pilot["model_label"].isin(models)],
+            rerun.loc[rerun["model_label"].isin(models)],
+            by=["model_label"],
+        ).assign(comparison="R1 vs R2 (same models)")
+    )
+    aq10 = full.loc[full["instrument"] == AQ10_INSTRUMENT]
+    as_adult = aq10.assign(
+        instrument=AQ_ADULT_INSTRUMENT, item_id=aq10["item_id"].map(AQ10_ADULT_ITEM_MAP)
+    )
+    adult = full.loc[full["instrument"] == AQ_ADULT_INSTRUMENT]
+    frames.append(
+        answer_agreement(as_adult, adult, by=["model_label"]).assign(
+            comparison="R3 AQ-10 vs R3 adult (same run)"
+        )
+    )
+    return pd.concat(frames)
+
+
+def output_failures(run: dict) -> pd.DataFrame:
+    """One row per requested chunk: parsed, or why not (API error, empty, unparsable, missing).
+
+    Parsing is all-or-nothing per chunk, so a chunk is either fully parsed or fully invalid.
+    R1-R3 predate the API-error sentinel, so their empty files may be API errors or empty
+    content; the cause was not logged.
+    """
+    run_dir = RUNS_DIR / run["label"]
+    cells = (
+        run["responses"]
+        .groupby(
+            ["model_label", "condition", "instrument", "chunk_key", "raw_completion_file"],
+            as_index=False,
+        )
+        .agg(items=("item_id", "count"), parsed=("valid", "sum"))
+    )
+    cells["kind"] = [
+        _failure_kind(run_dir / path, parsed == items)
+        for path, parsed, items in zip(
+            cells["raw_completion_file"], cells["parsed"], cells["items"], strict=True
+        )
+    ]
+    return cells.assign(run_id=run["run_id"], run_label=run["label"])
+
+
+def _failure_kind(raw_path: Path, parsed: bool) -> str:
+    if parsed:
+        return "parsed"
+    if not raw_path.exists():
+        return "api_error" if error_path(raw_path).exists() else "missing"
+    if not raw_path.read_text(encoding="utf-8").strip():
+        return "empty"
+    return "unparsable"
 
 
 def _tag(run: dict) -> dict[str, str]:

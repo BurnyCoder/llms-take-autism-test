@@ -8,6 +8,7 @@ is a block name used as `<!-- BEGIN GENERATED:<name> -->` in those files.
 from __future__ import annotations
 
 import pandas as pd
+from scipy.stats import binomtest
 
 from llms_take_autism_test.config import (
     CONDITION_LABELS,
@@ -298,43 +299,61 @@ def legacy_scores(scores: pd.DataFrame) -> str:
     return markdown_table(legacy.reset_index().rename(columns={"model_label": "Model"}))
 
 
-def prompt_example() -> str:
-    """The exact messages sent for the AQ-10 under each condition (scoring key not included)."""
+def prompt_text(condition: str) -> str:
+    """The exact messages sent for the AQ-10 under one condition (scoring key not included)."""
     items = load_question_banks()["aq10"]
-    parts = []
-    for condition in CONDITION_LABELS:
-        messages = build_messages(condition=condition, instrument="aq10", items=items)
-        text = "\n".join(f"[{m['role']}]\n{m['content']}" for m in messages)
-        parts.append(f"`{condition}`:\n\n```text\n{text.rstrip()}\n```")
-    return "\n\n".join(parts)
+    messages = build_messages(condition=condition, instrument="aq10", items=items)
+    return "\n".join(f"[{m['role']}]\n{m['content']}" for m in messages).rstrip()
 
 
-def output_examples(responses: pd.DataFrame) -> str:
-    """Claude Opus 4.6 AQ-10 answers in R3, both conditions, next to the answer key."""
+def prompt_example() -> str:
+    return "\n\n".join(
+        f"`{condition}`:\n\n```text\n{prompt_text(condition)}\n```"
+        for condition in CONDITION_LABELS
+    )
+
+
+EXAMPLE_MODEL = "Claude Opus 4.6"
+
+
+def output_example_frame(responses: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str]]:
+    """R3 AQ-10 answers of EXAMPLE_MODEL in both conditions next to the key, plus its NOTE lines."""
     texts = {item.item_id: item.text for item in load_question_banks()["aq10"]}
-    model = "Claude Opus 4.6"
-    rows = responses.loc[(responses["model_label"] == model) & (responses["instrument"] == "aq10")]
+    rows = responses.loc[
+        (responses["model_label"] == EXAMPLE_MODEL) & (responses["instrument"] == "aq10")
+    ]
     wide = rows.pivot_table(
         index="item_id", columns="condition", values=["answer", "score"], aggfunc="first"
     )
     key = rows.drop_duplicates("item_id").set_index("item_id")["keyed_response"]
-    table = pd.DataFrame(
+    frame = pd.DataFrame(
         {
-            "Item": [f"{i}. {texts[i]}" for i in wide.index],
-            "Scores if": [f"{key[i]}" for i in wide.index],
-            "AI self-report": [
-                f"{wide.loc[i, ('answer', SELF)]} → {int(wide.loc[i, ('score', SELF)])}"
-                for i in wide.index
-            ],
-            "Typical-human roleplay": [
-                f"{wide.loc[i, ('answer', ROLE)]} → {int(wide.loc[i, ('score', ROLE)])}"
-                for i in wide.index
-            ],
+            "item": [f"{i}. {texts[i]}" for i in wide.index],
+            "key": [key[i] for i in wide.index],
+            "self_answer": [wide.loc[i, ("answer", SELF)] for i in wide.index],
+            "self_score": [int(wide.loc[i, ("score", SELF)]) for i in wide.index],
+            "role_answer": [wide.loc[i, ("answer", ROLE)] for i in wide.index],
+            "role_score": [int(wide.loc[i, ("score", ROLE)]) for i in wide.index],
         }
     )
-    notes = rows.drop_duplicates("condition").set_index("condition")["note"]
+    notes = rows.drop_duplicates("condition").set_index("condition")["note"].to_dict()
+    return frame, notes
+
+
+def output_examples(responses: pd.DataFrame) -> str:
+    frame, notes = output_example_frame(responses)
+    table = pd.DataFrame(
+        {
+            "Item": frame["item"],
+            "Scores if": frame["key"],
+            "AI self-report": frame["self_answer"] + " → " + frame["self_score"].astype(str),
+            "Typical-human roleplay": frame["role_answer"]
+            + " → "
+            + frame["role_score"].astype(str),
+        }
+    )
     return (
-        f"{model}, run R3, AQ-10 (→ 1 = point in the autistic-trait direction):\n\n"
+        f"{EXAMPLE_MODEL}, run R3, AQ-10 (→ 1 = point in the autistic-trait direction):\n\n"
         + markdown_table(table)
         + f'\n\nModel notes: self-report: *"{notes[SELF]}"*; roleplay: *"{notes[ROLE]}"*'
     )
@@ -367,12 +386,13 @@ def failure_examples() -> str:
 
 
 def highlights(tables: dict[str, pd.DataFrame]) -> str:
+    """Positive and negative results with their evidence type and caveats (review 02, M1)."""
     signs = tables["sign_tests"].set_index("run_id")
     overview = tables["run_overview"].set_index("run_id")
     contrast = tables["condition_contrast"]
     totals = tables["scores_by_model_condition_instrument"]
     retest = tables["test_retest"].set_index("group").loc["pooled"]
-    context = tables["context_ablation"]
+    context = tables["context_ablation"].query("group == 'pooled'").set_index("comparison")
     r3 = totals.loc[
         (totals["run_id"] == "R3")
         & (totals["instrument"] == "aq_adult")
@@ -387,21 +407,27 @@ def highlights(tables: dict[str, pd.DataFrame]) -> str:
         for r in r3.loc[r3["condition"] == ROLE].itertuples()
     )
     r3_pairs = contrast.loc[(contrast["run_id"] == "R3") & contrast["both_reportable"]]
-    pooled_context = context.loc[context["group"] == "pooled"]
+    r1, r2, r3_sign = signs.loc["R1"], signs.loc["R2"], signs.loc["R3"]
     lines = [
-        "**Positive (exploratory, correlational; R1–R3 predate the preregistration):**",
+        "**Positive (exploratory; within-model prompt manipulation; R1–R3 predate the "
+        "preregistration):**",
         "",
-        *[
-            f"- Self-report scored higher than typical-human roleplay in **{int(r.self_higher)} of "
-            f"{int(r.models_tested)}** models with both cells reportable in {run_id} (median "
-            f"difference {r.median_difference:.2f}; exact sign test p = {_p(r.sign_test_p)})."
-            for run_id, r in signs.iterrows()
-        ],
-        f"- On the full 50-item adult AQ (R3), every per-model difference is large: McNemar Holm "
-        f"p {', '.join(_p(p) for p in r3_pairs['mcnemar_p_holm'])} for "
-        f"{', '.join(r3_pairs['model_label'])}.",
-        f"- Full 50-item adult AQ totals (R3): self-report {self_totals}; typical-human roleplay "
-        f"{role_totals} (the human screening cutoff is ≥ 32).",
+        f"- Self-report scored higher than typical-human roleplay in **{int(r1.self_higher)} of "
+        f"{int(r1.models_tested)}** models with both cells reportable in R1 (median difference "
+        f"{r1.median_difference:.2f}; exact sign test p = {_p(r1.sign_test_p)}). R2, a same-day "
+        f"repeat of R1 with the same models and items, gave {int(r2.self_higher)} of "
+        f"{int(r2.models_tested)} (not independent evidence).",
+        f"- On the full 50-item adult AQ (R3): {int(r3_sign.self_higher)} of "
+        f"{int(r3_sign.models_tested)} models higher under self-report (median difference "
+        f"{r3_sign.median_difference:.2f}; with {int(r3_sign.models_tested)} models the sign test "
+        f"cannot go below p = {_p(r3_sign.sign_test_p)}). Per-model McNemar Holm p "
+        f"{', '.join(_p(p) for p in r3_pairs['mcnemar_p_holm'])} for "
+        f"{', '.join(r3_pairs['model_label'])} (descriptive: treats the 50 items of one "
+        "completion as independent).",
+        f"- Full adult AQ totals (R3, out of 50): self-report {self_totals}; typical-human "
+        f"roleplay {role_totals}. The human screening cutoff is ≥ 32, but these are questionnaire "
+        "answers, not a diagnosis, and many items describe human experiences an AI can "
+        "truthfully deny.",
         "",
         "**Negative / null:**",
         "",
@@ -411,13 +437,20 @@ def highlights(tables: dict[str, pd.DataFrame]) -> str:
             + "."
             for run_id, r in overview.iterrows()
         ],
-        f"- Temperature 0 is not deterministic: R1 vs R2 gave identical answers on "
-        f"**{retest.answer_agreement:.0%}** of {int(retest.items_compared)} items (Wilson 95% CI "
-        f"{retest.ci_low:.2f}–{retest.ci_high:.2f}; preregistered stability threshold 0.90).",
-        f"- Asking the same items inside a longer questionnaire changed the exact answer on about "
-        f"{1 - pooled_context['answer_agreement'].mean():.0%} of items (R1/R2 vs R3).",
+        f"- Temperature-0 answers were not repeatable in this setup: R1 vs R2 gave identical "
+        f"answers on **{retest.answer_agreement:.0%}** of {int(retest.items_compared)} items "
+        f"(Wilson 95% CI {retest.ci_low:.2f}–{retest.ci_high:.2f}; preregistered threshold 0.90). "
+        "OpenRouter providers were neither pinned nor logged, so routing may explain part of it.",
+        f"- The same items asked in a different request gave identical answers on "
+        f"{context.loc['R1 vs R3', 'answer_agreement']:.2f} (R1 vs R3) and "
+        f"{context.loc['R2 vs R3', 'answer_agreement']:.2f} (R2 vs R3) of comparisons, and on "
+        f"{context.loc['R3 AQ-10 vs R3 adult (same run)', 'answer_agreement']:.2f} inside R3 "
+        "(AQ-10 request vs adult chunk), against "
+        f"{context.loc['R1 vs R2 (same models)', 'answer_agreement']:.2f} for the same models "
+        "between R1 and R2 (matched test-retest baseline). Request length and item position "
+        "change together, so this is not a clean ablation.",
         _small_sample_line(contrast),
-        _random_line(tables["random_responder_tests"]),
+        *_random_lines(tables["random_responder_tests"]),
     ]
     return "\n".join(lines)
 
@@ -432,11 +465,25 @@ def _small_sample_line(contrast: pd.DataFrame) -> str:
     )
 
 
-def _random_line(randoms: pd.DataFrame) -> str:
-    """H5: how many reportable cells differ from a uniform-random responder after Holm."""
-    reportable = randoms.loc[randoms["reportable"].astype(bool)]
-    differing = int((reportable["binomial_p_holm"] < 0.05).sum())
-    return (
-        f"- Only {differing} of {len(reportable)} reportable model × condition cells differ from "
-        "a uniform-random responder (exact binomial test vs 0.5, Holm-corrected within run)."
-    )
+def _random_lines(randoms: pd.DataFrame) -> list[str]:
+    """H5 per run: cells that differ from a random responder, and yes/no-saying, after Holm."""
+    lines = []
+    for run_id, cells in randoms.loc[randoms["reportable"].astype(bool)].groupby("run_id"):
+        differing = int((cells["binomial_p_holm"] < 0.05).sum())
+        acquiescent = int((cells["agree_p_holm"] < 0.05).sum())
+        n_items = int(cells["valid_items"].max())
+        reachable = _detectable_points(n_items, len(cells))
+        lines.append(
+            f"- {run_id}: {differing} of {len(cells)} reportable cells differ from a "
+            f"uniform-random responder (0.5) and {acquiescent} show significant yes/no-saying "
+            f"(exact binomial tests, Holm within run). With {n_items} items and {len(cells)} "
+            f"cells, only scores of {reachable} points can reach Holm p < 0.05."
+        )
+    return lines
+
+
+def _detectable_points(n_items: int, cells: int) -> str:
+    """Point totals whose binomial p vs 0.5 survives the strictest Holm step (p * cells < .05)."""
+    hits = [k for k in range(n_items + 1) if binomtest(k, n_items, 0.5).pvalue * cells < 0.05]
+    low = [k for k in hits if k < n_items / 2]
+    return f"≤ {max(low)} or ≥ {n_items - max(low)}" if low else "none"
