@@ -35,6 +35,7 @@ ARCHITECTURE_DOT = ROOT_DIR / "docs" / "architecture.dot"
 
 
 def make_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame], out: Path) -> None:
+    """Write every figure in `results/figures/` from the rescored runs and the result tables."""
     scores = tables["scores_by_model_condition"]
     not_run = not_run_labels(runs)
     plot_scores(scores, tables["baselines"], out / "scores_by_run.png")
@@ -52,6 +53,7 @@ def make_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame], out: Path) 
 
 
 def _models(frame: pd.DataFrame) -> list[str]:
+    """Model labels in alphabetical order, so every figure lists models identically."""
     return sorted(frame["model_label"].unique())
 
 
@@ -129,7 +131,9 @@ def _score_axis(
 
 
 def plot_scores(scores: pd.DataFrame, baselines: pd.DataFrame, path: Path) -> None:
-    run_ids = list(dict.fromkeys(scores["run_id"]))
+    """`scores_by_run.png`: one panel per run with valid-only scores, Wilson whiskers, hatched N/A
+    cells and the random and all-agree baseline lines; all panels share the y axis."""
+    run_ids = list(dict.fromkeys(scores["run_id"]))  # run order as in the table, without duplicates
     fig, axes = plt.subplots(1, len(run_ids), figsize=(6 * len(run_ids), 5), sharey=True)
     for ax, run_id in zip(np.atleast_1d(axes), run_ids, strict=True):
         frame = scores.loc[scores["run_id"] == run_id]
@@ -156,6 +160,7 @@ def plot_scores(scores: pd.DataFrame, baselines: pd.DataFrame, path: Path) -> No
 
 
 def _score_legend() -> list:
+    """Legend handles shared by the score figures: both conditions and the hatched N/A cell."""
     return [
         Patch(color=COLORS[SELF], label=NAMES[SELF]),
         Patch(color=COLORS[ROLE], label=NAMES[ROLE]),
@@ -585,6 +590,8 @@ def animate_answers(responses: pd.DataFrame, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=90)
 
     def draw(step: int) -> None:
+        """Frame `step`: running valid-only score over the first `step + 1` items of each
+        condition."""
         ax.clear()
         for cond, frame in frames.items():
             seen = frame.iloc[: step + 1]

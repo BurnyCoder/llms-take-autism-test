@@ -1,3 +1,12 @@
+"""OpenRouter access: model catalog, model resolution, and chat-completion requests.
+
+Global context: `runner.run_benchmark` resolves the requested model set against the live
+catalog (GET /models, https://openrouter.ai/docs/api-reference/list-available-models), then
+sends one POST /chat/completions per model × condition × chunk
+(https://openrouter.ai/docs/api-reference/chat-completion) with the settings from
+`request_settings`. These are the only network calls that cost money.
+"""
+
 from __future__ import annotations
 
 import os
@@ -26,10 +35,13 @@ from llms_take_autism_test.types import (
     ResolvedModel,
 )
 
+# Substrings that exclude a catalog id from the pilot fallback: non-text, guard, coding-only
+# models, and `:free` variants (rate-limited duplicates of paid ids).
 SKIP_MODEL_TOKENS = ("image", "audio", "guard", "coder", "vision", "lyria", ":free")
 
 
 def require_api_key() -> str:
+    """The `OPENROUTER_API_KEY` environment variable (set it in `.env`); raise if it is missing."""
     api_key = os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
         raise RuntimeError("OPENROUTER_API_KEY is not set")
@@ -37,6 +49,8 @@ def require_api_key() -> str:
 
 
 def fetch_model_catalog() -> list[dict[str, Any]]:
+    """The public OpenRouter model list (`data` array of GET /models); needs no API key and is
+    free."""
     response = httpx.get(f"{OPENROUTER_BASE_URL}/models", timeout=60.0)
     response.raise_for_status()
     payload = response.json()
@@ -47,6 +61,11 @@ def resolve_models(
     catalog: list[dict[str, Any]],
     model_set: ModelSetName = DEFAULT_MODEL_SET,
 ) -> list[ResolvedModel]:
+    """Map a model set onto catalog entries.
+
+    `pilot` allows keyword fallback when a preferred id is gone; `exact_frontier_9` does not, and
+    marks missing ids `available=False` so the run records them instead of silently substituting.
+    """
     if model_set not in MODEL_SET_CHOICES:
         raise ValueError(f"Unsupported model set: {model_set}")
     if model_set == "pilot":
@@ -55,6 +74,7 @@ def resolve_models(
 
 
 def requested_model_ids(model_set: ModelSetName = DEFAULT_MODEL_SET) -> list[str]:
+    """The OpenRouter ids a model set asks for, before any resolution (stored in the manifest)."""
     if model_set == "pilot":
         return [spec.preferred_id for spec in PILOT_MODEL_FAMILIES]
     if model_set == "exact_frontier_9":
@@ -63,6 +83,7 @@ def requested_model_ids(model_set: ModelSetName = DEFAULT_MODEL_SET) -> list[str
 
 
 def _resolve_family_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
+    """Pilot preset: the preferred id if listed, else `_resolve_fallback`, else unavailable."""
     resolved = []
     by_id = {entry["id"]: entry for entry in catalog}
     for spec in PILOT_MODEL_FAMILIES:
@@ -91,6 +112,7 @@ def _resolve_family_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]
 
 
 def _resolve_exact_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
+    """Exact preset: each id must be listed verbatim; otherwise the model is marked unavailable."""
     resolved = []
     by_id = {entry["id"]: entry for entry in catalog}
     for spec in EXACT_FRONTIER_9_MODELS:
@@ -117,6 +139,8 @@ def _resolve_exact_models(catalog: list[dict[str, Any]]) -> list[ResolvedModel]:
 def _resolve_fallback(
     spec: ModelFamilySpec, catalog: list[dict[str, Any]]
 ) -> dict[str, Any] | None:
+    """Newest (`created` timestamp) same-vendor text model whose id contains every fallback
+    keyword; if none matches, the vendor's newest text model; None if the vendor has none."""
     candidates = []
     for entry in catalog:
         model_id = entry["id"].lower()
@@ -143,6 +167,7 @@ def _resolve_fallback(
 
 
 def _resolved_model(spec: ModelFamilySpec, entry: dict[str, Any]) -> ResolvedModel:
+    """`ResolvedModel` for a pilot spec and the catalog entry chosen for it."""
     return ResolvedModel(
         family=spec.family,
         vendor=spec.vendor,
@@ -155,6 +180,7 @@ def _resolved_model(spec: ModelFamilySpec, entry: dict[str, Any]) -> ResolvedMod
 
 
 def _resolved_exact_model(spec: ExactModelSpec, entry: dict[str, Any]) -> ResolvedModel:
+    """`ResolvedModel` for an exact spec and its catalog entry."""
     return ResolvedModel(
         family=spec.family,
         vendor=spec.vendor,
@@ -182,6 +208,7 @@ class CompletionResult:
     served_model: str | None = None  # model id OpenRouter reports it actually used
 
     def metadata(self) -> dict[str, Any]:
+        """Everything except the text, saved next to each raw completion as `*.meta.json`."""
         return {
             "finish_reason": self.finish_reason,
             "usage": self.usage,
@@ -191,6 +218,7 @@ class CompletionResult:
 
 
 def max_tokens_from_env() -> int:
+    """`OPENROUTER_MAX_TOKENS` if set, else `DEFAULT_MAX_TOKENS` (500, the value of R1–R3)."""
     return int(os.environ.get("OPENROUTER_MAX_TOKENS", DEFAULT_MAX_TOKENS))
 
 
@@ -213,6 +241,14 @@ def request_settings() -> dict[str, Any]:
 def chat_completion(
     api_key: str, model_id: str, messages: list[dict[str, str]]
 ) -> CompletionResult:
+    """One chat completion (billed by OpenRouter).
+
+    Transport and HTTP errors are retried up to 3 attempts with exponential backoff of 1–8 s
+    (tenacity, https://tenacity.readthedocs.io/); `raise_for_status` turns 4xx/5xx into
+    `httpx.HTTPStatusError`, a subclass of `httpx.HTTPError`, so they are retried too. The
+    `HTTP-Referer` and `X-Title` headers identify the app to OpenRouter
+    (https://openrouter.ai/docs/app-attribution).
+    """
     response = httpx.post(
         f"{OPENROUTER_BASE_URL}/chat/completions",
         timeout=120.0,
@@ -236,6 +272,8 @@ def chat_completion(
 
 
 def _request_body(model_id: str, messages: list[dict[str, str]]) -> dict[str, Any]:
+    """JSON body: model, messages, temperature 0, `max_tokens`, `seed`, and a `provider` block
+    with `allow_fallbacks: false` only for ids pinned in `config.PROVIDER_PINS`."""
     settings = request_settings()
     body = {
         "model": model_id,

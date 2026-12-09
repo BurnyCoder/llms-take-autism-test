@@ -1,3 +1,11 @@
+"""Fixed design constants: paths, scopes, model sets, request settings, sources and AQ keys.
+
+Global context: every stage imports from here, so a design choice lives in exactly one place.
+Changing a request setting (temperature, `max_tokens`, seed, provider pins, or prompt wording,
+which is stored as a SHA-256) changes the run manifest's `request_settings`, and the runner then
+refuses to resume an old run label with it.
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -56,6 +64,8 @@ INSTRUMENT_ITEM_COUNTS = {AQ10_INSTRUMENT: 10, AQ_ADULT_INSTRUMENT: 50}
 # item number (checked against the parsed ARC sources in tests/test_sources.py).
 AQ10_ADULT_ITEM_MAP = {1: 5, 2: 28, 3: 32, 4: 37, 5: 27, 6: 31, 7: 20, 8: 41, 9: 36, 10: 45}
 
+# AQ-10 wording as printed in AQ10.pdf; `pdftotext -layout` wraps each sentence around its item
+# number, so sources.parse_aq10_text reads ids and keys from the PDF and the text from here.
 AQ10_ITEM_TEXT = {
     1: "I often notice small sounds when others do not",
     2: "I usually concentrate more on the whole picture, rather than the small details",
@@ -75,6 +85,7 @@ AQ10_ITEM_TEXT = {
     10: "I find it difficult to work out people's intentions",
 }
 
+# Adult items whose `strings` extraction is garbled beyond the contraction repairs in sources.py.
 AQ_ADULT_TEXT_OVERRIDES = {
     21: "I don't particularly enjoy reading fiction.",
     30: "I don't usually notice small changes in a situation, or a person's appearance.",
