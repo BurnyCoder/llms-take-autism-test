@@ -150,3 +150,15 @@ All eight required changes were adopted in preregistration version 2 (§9 of [pr
 | m1–m6 | Weighted κ with prevalence/bias indices; Likert 0–3 secondary metric; seeded permutations (R6); unforced arm (R9); placebo persona (R5b); R8 citation kept |
 
 Not adopted: OSF registration (the git tag and public GitHub history serve as the timestamp; OSF can be added later).
+
+## Errata (final audit, 2026-12-09)
+
+The final audit re-checked the quoted numbers above against the current `results/tables/`; the review text is kept as written.
+
+| Claim above | Correction | Source |
+|---|---|---|
+| "0–1 of 32 disagree-keyed items scored per model" | The adult AQ has 26 disagree-keyed items; R3 roleplay scored 0–1 of those 26 per model | `config.AQ_ADULT_AGREE_ITEMS` (24 agree-keyed), `results/runs/full-exact9/responses.jsonl` |
+| "Llama self-report has p = 0.37" | p = 0.32 (exact binomial vs 0.5, 29/50) | `random_responder_tests.csv` |
+| "The roleplay cells (p ≈ 10⁻¹⁰)" | p between 4×10⁻⁹ and 3×10⁻⁸ (5–6 points of 50) | `random_responder_tests.csv` |
+
+Checked and unchanged: pooled R1 vs R2 agreement 0.846 [0.774, 0.898], DeepSeek 0.55, the GLM and Gemini 5-of-10 cells, sign-test p-values for 7/9, 5/5 and 3/3 models (0.18, 0.0625, 0.25), and power 0.44 at n = 9 with P = 0.8.
