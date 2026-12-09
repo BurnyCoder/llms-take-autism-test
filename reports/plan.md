@@ -11,10 +11,12 @@ Status as of 2026-12-09. The confirmatory design is fixed in [preregistration.md
 - Interactive results website on GitHub Pages (<https://burnycoder.github.io/llms-take-autism-test/>), drawn from `site/data/results.json`.
 - Hugging Face dataset (https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test) with responses, raw completions, manifests, tables and figures, in one collection (https://huggingface.co/collections/BurnyCoder/llms-take-an-autism-test-6b197f535888c954ecad276c).
 
+- Docstrings with local and global context in every module (PR #11) and a final fact, citation and link audit ([reviews/03-final-audit.md](reviews/03-final-audit.md)).
+
 ## Next (no API calls)
 
-1. Code comments with local and global context in every module.
-2. Final fact and citation audit of README, docs, paper, site and dataset card.
+1. Coverage sensitivity (0.6 and 1.0), lenient-parser sensitivity and a cluster bootstrap over models and items on R1–R3 (exploratory).
+2. Choose a licence for the code (the author's decision; see the audit).
 
 ## Then (needs OpenRouter credits)
 
