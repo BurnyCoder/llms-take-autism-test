@@ -20,9 +20,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 
 from llms_take_autism_test.config import ROOT_DIR
+from llms_take_autism_test.stats import wilson_interval
 
 LOGGER = logging.getLogger("llms_take_autism_test")
 SELF, ROLE = "ai_self_report", "typical_human_roleplay"
@@ -35,15 +36,16 @@ ARCHITECTURE_DOT = ROOT_DIR / "docs" / "architecture.dot"
 
 def make_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame], out: Path) -> None:
     scores = tables["scores_by_model_condition"]
+    not_run = not_run_labels(runs)
     plot_scores(scores, tables["baselines"], out / "scores_by_run.png")
-    plot_coverage(scores, out / "coverage.png")
+    plot_coverage(scores, not_run, out / "coverage.png")
     full = runs["full-exact9"]["responses"]
     plot_item_answers(full, out / "item_answers_full_aq.png")
     plot_contrast(tables["condition_contrast"], out / "self_vs_roleplay.png")
     plot_agreement(tables["test_retest"], tables["context_ablation"], out / "stability.png")
     render_architecture(out)
     plot_summary_card(scores, tables, out / "summary_card.png")
-    plot_poster(scores, tables, full, out)
+    plot_poster(scores, tables, full, not_run, out)
     animate_answers(full, out / "answers.gif")
     for path in sorted(out.iterdir()):
         LOGGER.info("Figure %s", path.relative_to(ROOT_DIR))
@@ -51,6 +53,20 @@ def make_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame], out: Path) 
 
 def _models(frame: pd.DataFrame) -> list[str]:
     return sorted(frame["model_label"].unique())
+
+
+def not_run_labels(runs: dict[str, dict]) -> dict[str, set[str]]:
+    """Run id -> labels of models the run requested but never reached (interrupted run)."""
+    result = {}
+    for run in runs.values():
+        manifest = run["manifest"]
+        missing = set(manifest.get("not_run_models", []))
+        result[run["run_id"]] = {
+            model["label"]
+            for model in manifest.get("resolved_models", [])
+            if (model.get("resolved_id") or model.get("preferred_id")) in missing
+        }
+    return result
 
 
 def _score_axis(
@@ -154,19 +170,35 @@ def _score_legend() -> list:
     ]
 
 
-def _coverage_axis(ax, scores: pd.DataFrame, fontsize: float = 8):
-    """Coverage grid (models x run/condition); cells a run never requested say "not run"."""
+def _coverage_axis(ax, scores: pd.DataFrame, not_run: dict[str, set[str]], fontsize: float = 8):
+    """Coverage grid (models x run/condition). Cells with no data are hatched, never white
+    (white means 100%), and say "not run" (requested, never reached) or "not in set"."""
     columns = [
         (run, condition) for run in dict.fromkeys(scores["run_id"]) for condition in (SELF, ROLE)
     ]
-    models = _models(scores)
+    models = sorted(set(scores["model_label"]).union(*not_run.values()))
     cells = scores.set_index(["model_label", "run_id", "condition"])["coverage"]
     grid = np.array(
         [[cells.get((model, run, cond), np.nan) for run, cond in columns] for model in models]
     )
     image = ax.imshow(np.ma.masked_invalid(grid), cmap="Greys_r", vmin=0, vmax=1, aspect="auto")
     for (row, col), value in np.ndenumerate(grid):
-        text = "not run" if np.isnan(value) else f"{value:.0%}"
+        if np.isnan(value):
+            ax.add_patch(
+                Rectangle(
+                    (col - 0.5, row - 0.5),
+                    1,
+                    1,
+                    facecolor="#E8D9C5",
+                    hatch="xx",
+                    edgecolor="#B8A58C",
+                    linewidth=0,
+                )
+            )
+            missing = (
+                "not run" if models[row] in not_run.get(columns[col][0], set()) else "not in set"
+            )
+        text = missing if np.isnan(value) else f"{value:.0%}"
         ax.text(
             col,
             row,
@@ -182,11 +214,11 @@ def _coverage_axis(ax, scores: pd.DataFrame, fontsize: float = 8):
     return image
 
 
-def plot_coverage(scores: pd.DataFrame, path: Path) -> None:
+def plot_coverage(scores: pd.DataFrame, not_run: dict[str, set[str]], path: Path) -> None:
     """Share of items that parsed, per model and run x condition (the format-failure result)."""
-    fig, ax = plt.subplots(figsize=(9, 5))
-    fig.colorbar(_coverage_axis(ax, scores), ax=ax, label="Items parsed (coverage)")
-    ax.set_title("Output-format validity: share of requested items with a parsable answer")
+    fig, ax = plt.subplots(figsize=(9, 5.4))
+    fig.colorbar(_coverage_axis(ax, scores, not_run), ax=ax, label="Items parsed (coverage)")
+    ax.set_title("Coverage: share of requested items with a parsable answer")
     fig.tight_layout()
     fig.savefig(path, dpi=160)
     plt.close(fig)
@@ -257,14 +289,34 @@ def plot_item_answers(responses: pd.DataFrame, path: Path) -> None:
 
 
 def plot_contrast(contrast: pd.DataFrame, path: Path) -> None:
-    """Dumbbell: self-report vs roleplay score per model and run (reportable pairs only)."""
+    """Dumbbell: self-report vs roleplay score per model and run (reportable pairs only),
+    with Wilson 95% whiskers over the paired items and the item count per row."""
     pairs = contrast.loc[contrast["both_reportable"]].sort_values(["run_id", "model_label"])
-    labels = [f"{row.run_id} {row.model_label}" for row in pairs.itertuples()]
-    fig, ax = plt.subplots(figsize=(8, 0.35 * len(labels) + 1.5))
+    labels = [
+        f"{row.run_id} {row.model_label} (n={row.paired_items})" for row in pairs.itertuples()
+    ]
+    fig, ax = plt.subplots(figsize=(8, 0.4 * len(labels) + 1.5))
     y = np.arange(len(labels))
     ax.hlines(y, pairs["roleplay_score"], pairs["self_score"], color="#999999")
-    ax.scatter(pairs["self_score"], y, color=COLORS[SELF], label=NAMES[SELF], zorder=3)
-    ax.scatter(pairs["roleplay_score"], y, color=COLORS[ROLE], label=NAMES[ROLE], zorder=3)
+    for column, condition, shift in (("self_score", SELF, -0.12), ("roleplay_score", ROLE, 0.12)):
+        values = pairs[column].to_numpy(dtype=float)
+        bounds = np.array(
+            [
+                wilson_interval(round(value * n), int(n))
+                for value, n in zip(values, pairs["paired_items"], strict=True)
+            ]
+        )
+        ax.errorbar(
+            values,
+            y + shift,
+            xerr=np.clip([values - bounds[:, 0], bounds[:, 1] - values], 0, None),
+            fmt="o",
+            color=COLORS[condition],
+            label=NAMES[condition],
+            capsize=2,
+            linewidth=0.8,
+            zorder=3,
+        )
     ax.axvline(0.5, color="black", linestyle=":", linewidth=1, label="Uniform-random responder")
     ax.set_yticks(y, labels, fontsize=8)
     ax.set_xlim(0, 1)
@@ -278,12 +330,19 @@ def plot_contrast(contrast: pd.DataFrame, path: Path) -> None:
 
 
 def plot_agreement(retest: pd.DataFrame, context: pd.DataFrame, path: Path) -> None:
-    """Answer agreement: R1 vs R2 (test-retest) and R1/R2 vs R3 (context ablation)."""
+    """Answer agreement: R1 vs R2 (test-retest, per model) and the context comparisons (pooled),
+    with the matched test-retest baseline drawn in gray next to them."""
+    pooled = context.loc[context["group"] == "pooled"]
+    order = ["R1 vs R2 (same models)", "R1 vs R3", "R2 vs R3", "R3 AQ-10 vs R3 adult (same run)"]
+    pooled = pooled.set_index("comparison").loc[order].reset_index()
     panels = [
-        ("Test-retest: R1 vs R2 (same prompts)", retest.loc[retest["grouping"] == "model"]),
         (
-            "Context ablation: 5-item vs full-instrument requests",
-            context.assign(group=context["comparison"] + " | " + context["group"]),
+            "Test-retest: R1 vs R2 (same prompts, same day)",
+            retest.loc[retest["grouping"] == "model"],
+        ),
+        (
+            "Same items, different requests (pooled over models answering in R3)",
+            pooled.assign(group=pooled["comparison"]),
         ),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
@@ -291,7 +350,8 @@ def plot_agreement(retest: pd.DataFrame, context: pd.DataFrame, path: Path) -> N
         frame = frame.reset_index(drop=True)
         x = np.arange(len(frame))
         values = frame["answer_agreement"].to_numpy(dtype=float)
-        ax.bar(x, values, color="#009E73")
+        is_baseline = frame["group"].str.contains("same models")
+        ax.bar(x, values, color=np.where(is_baseline, "#999999", "#009E73"))
         ax.errorbar(
             x,
             values,
@@ -303,12 +363,18 @@ def plot_agreement(retest: pd.DataFrame, context: pd.DataFrame, path: Path) -> N
         )
         for xi, row in zip(x, frame.itertuples(), strict=True):
             ax.text(xi, 0.02, f"n={row.items_compared}", ha="center", fontsize=7, color="white")
-        ax.axhline(0.9, color="black", linestyle="--", linewidth=1, label="H3 threshold (0.90)")
         ax.set_xticks(x, frame["group"], rotation=35, ha="right", fontsize=8)
         ax.set_ylim(0, 1.15)  # headroom above 1.0 holds the legend without covering bars
         ax.set_yticks(np.linspace(0, 1, 6))
         ax.set_title(title, fontsize=10)
-        ax.legend(fontsize=8, loc="upper right")
+    # The preregistered H3 threshold applies to test-retest only, not to the context comparisons.
+    axes[0].axhline(0.9, color="black", linestyle="--", linewidth=1, label="H3 threshold (0.90)")
+    axes[0].legend(fontsize=8, loc="upper right")
+    axes[1].legend(
+        handles=[Patch(color="#999999", label="Matched test-retest baseline")],
+        fontsize=8,
+        loc="upper right",
+    )
     axes[0].set_ylabel("Share of items with identical 4-option answer\n(Wilson 95% CI)")
     fig.tight_layout()
     fig.savefig(path, dpi=160)
@@ -400,7 +466,11 @@ def plot_summary_card(scores: pd.DataFrame, tables: dict[str, pd.DataFrame], pat
 
 
 def plot_poster(
-    scores: pd.DataFrame, tables: dict[str, pd.DataFrame], full: pd.DataFrame, out: Path
+    scores: pd.DataFrame,
+    tables: dict[str, pd.DataFrame],
+    full: pd.DataFrame,
+    not_run: dict[str, set[str]],
+    out: Path,
 ) -> None:
     """Landscape conference-poster layout (48x27 in at 60 dpi) built only from results tables."""
     facts = _headline(tables)
@@ -477,7 +547,7 @@ def plot_poster(
         )
     fig.legend(handles=_score_legend(), loc="lower center", ncol=5, fontsize=22, frameon=False)
     ax_cov = fig.add_axes((0.10, 0.15, 0.22, 0.36))
-    _coverage_axis(ax_cov, scores, fontsize=15)
+    _coverage_axis(ax_cov, scores, not_run, fontsize=15)
     ax_cov.set_title("Coverage: share of items parsed", fontsize=24)
     fig.savefig(out / "poster.png")
     plt.close(fig)

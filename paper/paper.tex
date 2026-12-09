@@ -1,89 +1,293 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+% LLMs Take an Autism Test -- NeurIPS-style preprint.
+% Every number in this file comes from paper/generated/numbers.tex (macros) or the generated
+% tables in paper/generated/, written by `uv run llms-take-autism-test reproduce` from
+% results/tables/*.csv. Do not type numbers here; add a macro in paper_inputs.py instead.
+\documentclass{article}
+
+% NeurIPS 2025 style (copied unmodified from the ml-paper-writing skill template);
+% `preprint` prints "Preprint" instead of the anonymous submission notice.
+\usepackage[preprint, nonatbib]{neurips}
+\makeatletter\renewcommand{\@noticestring}{Preprint.}\makeatother % not under review
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage[T1]{fontenc} % T1 so that "<" in p-value macros prints as "<"
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+\usepackage{xurl}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{hyperref}
-\usepackage{longtable}
-\usepackage{float}
+\usepackage{amsmath, amsfonts}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float} % [H] keeps appendix floats under their headings
+\graphicspath{{../results/figures/}}
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, columns=fullflexible, frame=single}
 
-\title{LLMs Take an Autism Test: AQ Benchmarking Across Frontier Models}
-\author{BurnyCoder}
-\date{\today}
+\input{generated/numbers.tex}
+
+\title{LLMs Take an Autism Test: How Frontier Models Answer the Autism Spectrum Quotient as Themselves and as a Typical Human}
+
+\author{
+  Libor ``Burny'' Burian \\
+  Hypercurious Lab \\
+  \href{mailto:burian.lib@gmail.com}{burian.lib@gmail.com} \\
+  9 December 2026
+}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\input{generated/abstract.tex}
+We measure how frontier large language models (LLMs) answer the Autism Spectrum Quotient (AQ), a 50-item human self-report screen for autistic traits, and its 10-item short form (AQ-10), when told to answer as themselves (\emph{AI self-report}) or as a typical human (\emph{typical-human roleplay}).
+Such scores are easy to over-read: a forced-choice questionnaire mixes format failures, yes/no-saying and persona effects with anything stable about the model.
+We therefore score only parsed items, report coverage, compare every score with response-free baselines (random, all-agree, all-disagree) and published human norms, and regenerate every number from saved raw completions with one offline command.
+In three exploratory runs through OpenRouter at temperature~0 (two \SampledItems-item sampled runs with \RoneModelsRequested{} models each, and one interrupted full-AQ run in which \RthreeModelsAnswered{} of \RthreeModelsRequested{} requested models were queried), the self-report score exceeded the roleplay score for every model with usable answers in both conditions (\RoneSelfHigher/\RoneSignModels{} models in the first sampled run, exact sign test $p=\RoneSignP$, replicated in a same-day repeat; \RthreeSelfHigher/\RthreeSignModels{} on the full adult AQ, where \RthreeSignModels{} models cannot give $p<\RthreeSignP$), and on the full adult AQ the point changed between conditions on \RthreeDiscordant{} items.
+Full adult-AQ totals (out of \AdultItems) were \RthreeSelfTotals{} under self-report (human screening cutoff \AdultCutoff) and \RthreeRoleTotals{} under roleplay, below the human control mean of \ControlMean.
+Format failures were the largest negative result: \RthreeInvalid{} of \RthreeRows{} item answers in the full run could not be parsed, and \RthreeNotReportable{} gave no reportable cell. Temperature-0 answers were not repeatable (\RetestAgree{} identical answers between same-day runs) and changed with the request they were asked in.
+These results describe questionnaire behaviour; they are not diagnoses and do not show that LLMs have or lack autistic traits.
 \end{abstract}
 
 \section{Introduction}
-Large language models are frequently described with human psychological language. This project probes that tendency directly by asking models to answer Autism Spectrum Quotient items under two prompt conditions. The benchmark is descriptive and exploratory. It is not a diagnostic study.
+\label{sec:intro}
+
+Psychological questionnaires written for humans are increasingly given to LLMs \citep{hagendorff2023, pellert2024, serapiogarcia2023, huang2023psychobench}.
+The resulting scores are reported as if they were properties of the model, but they depend on the prompt wording, the answer format and the option order \citep{gupta2023, dominguezolmedo2023, rottger2024}, and reverse-coded items often break the human factor structure \citep{suhr2023}.
+The Autism Spectrum Quotient \citep{baroncohen2001} is a sharp test case. It is short, its scoring is public, many of its items describe human experiences (noticing sounds, reading faces, socialising) that an AI can truthfully deny, and a high score has a clinical meaning for humans.
+Recent work reported AQ totals for ChatGPT near or above the human screening cutoff depending on how the questionnaire was administered \citep{khadangi2025, schaaff2023}.
+
+We ask a narrower, testable question: \emph{when frontier LLMs answer the AQ, how much of the score is set by the persona the prompt asks for, and how much survives once format failures and simple response strategies are accounted for?}
+Our contributions:
+\begin{itemize}
+  \item \textbf{An open harness and offline pipeline.} Exact model ids on OpenRouter, verbatim official items, a hidden key, saved raw completions, and a single \texttt{reproduce} command that re-parses every completion and regenerates every table, figure and number in this paper (Section~\ref{sec:method}).
+  \item \textbf{Valid-only scoring with baselines.} Scores divide by parsed items, cells with coverage below \MinCoverage{} are reported as N/A, and each score is shown against random, all-agree and all-disagree responders and human norms (Section~\ref{sec:baselines}).
+  \item \textbf{Exploratory findings.} A consistent persona effect (self-report $>$ roleplay in every testable model), roleplay totals more than one standard deviation below the human control mean, and three negative results: frequent format failures, imperfect temperature-0 repeatability, and context-dependent answers (Section~\ref{sec:results}).
+  \item \textbf{A preregistration for confirmatory runs}, written after these runs and therefore not covering them, with decision rules for five hypotheses (Section~\ref{sec:discussion}).
+\end{itemize}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Psychometrics of LLMs.}
+``Machine psychology'' applies behavioural experiments from psychology to LLMs \citep{hagendorff2023}, and human trait inventories have been proposed as tools for profiling LLMs \citep{pellert2024}.
+Big Five measurements are reliable and valid only under specific prompting configurations \citep{serapiogarcia2023}, although response consistency across thousands of prompt variants has also been reported \citep{huang2023reliability}. PsychoBench gives 13 clinical-psychology scales to several models \citep{huang2023psychobench}, and LLMs show human-like social-desirability bias \citep{salecha2024}.
+
+\paragraph{Validity critiques.}
+Equivalent prompts can give significantly different personality scores, and scores move with option order \citep{gupta2023}. With randomised option order, survey answers of many models trend toward uniform randomness \citep{dominguezolmedo2023}. RLHF-tuned models often lack human-like response biases \citep{tjuatja2023}, reverse-coded items are often both endorsed \citep{suhr2023}, and forced-choice answers differ from unforced ones \citep{rottger2024}. We take these critiques as design constraints: we report response-free baselines and coverage, and we treat the forced 4-option format as a known threat.
+
+\paragraph{The AQ and LLMs.}
+\citet{schaaff2023} reported an AQ total for GPT-3.5 inside an empathy study. \citet{khadangi2025} placed ChatGPT, Grok and Gemini in a psychotherapy-client role and found AQ totals near or above the cutoff that depended on per-item versus single-prompt administration. \citet{chiappone2026} had GPT-4o and Qwen3 simulate specific neurodivergent adults and found AQ-specific limitations. Related work shows that LLMs endorse more autism myths than humans \citep{garridomerchan2026} and miss ableist connotations \citep{rizvi2025}. Persona prompting explains limited variance in annotation tasks \citep{hu2024}. Our work differs in comparing self-report with a typical-human persona inside each model, on exact model ids, with baselines and an offline reproduction path.
+
+\paragraph{The AQ in humans.}
+The AQ separates adults with Asperger syndrome or high-functioning autism (mean \AutisticMean) from controls (mean \ControlMean, SD \ControlSD) \citep{baroncohen2001}; meta-analytic means are similar \citep{ruzich2015}. The AQ-10 short form uses a cutoff of 6 \citep{allison2012} and is suggested by NICE guidance for adults \citep{nice_cg142}. The AQ is not unidimensional \citep{lundqvist2017}, its negatively phrased items behave differently across groups \citep{agelink2019}, and in a clinical referral sample it did not predict diagnosis \citep{ashwood2016}. Even for humans the AQ is a screen, not a diagnosis.
 
 \section{Method}
-\input{generated/methods.tex}
+\label{sec:method}
 
-The benchmark draws item wording from official Autism Research Centre materials for AQ-10 \cite{aq10} and the adult AQ \cite{aqadult}. The adult AQ is the 50-item questionnaire of Baron-Cohen et al.\ \cite{baroncohen2001}; the AQ-10 is a 10-item short form \cite{allison2012} that NICE guideline CG142 suggests considering for adults with possible autism who do not have a moderate or severe learning disability \cite{nice}. The sampled scope uses five items from each instrument; the full scope uses all 10 AQ-10 items and all 50 adult-AQ items, with the adult AQ sent in two 25-item chunks. The answer key was hidden from the models during completion. Each model received one request per condition and item chunk (plus one retry after a formatting error) at temperature 0 with a 500-token output limit, through the OpenRouter API \cite{openrouter}.
-
-\section{Results}
-\input{generated/results.tex}
-
-\begin{figure}[H]
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{generated/model_scores.png}
-  \caption{Combined normalized AQ scores by model and prompting condition. Invalid items are scored 0, so zero bars (for example Gemini 3.1 Pro Preview and GLM 5.1 in the pilot runs) largely reflect formatting failures.}
+  \includegraphics[width=\linewidth]{architecture.png}
+  \caption{Pipeline. Official ARC sources are parsed into item banks; prompts are sent to exact OpenRouter model ids; raw completions are saved before parsing; the offline \texttt{reproduce} command re-parses them and writes every table, figure, README block and paper macro.}
+  \label{fig:architecture}
 \end{figure}
 
-\subsection{Model Summary}
-\begin{table}[H]
+\paragraph{Instruments and scoring.}
+Items and keys come from the Autism Research Centre (ARC) adult AQ scoring key \citep{arc_aqkey} and the AQ-10 form \citep{arc_aq10}. Each item has four options (\emph{Definitely/Slightly Agree/Disagree}). Following \citet{baroncohen2001}, an answer scores 1 point if it is on the keyed side (either agree option for the \AdultAgreeItems{} agree-keyed adult items, either disagree option for the others) and 0 otherwise. All \AqTenItems{} AQ-10 items are verbatim adult items with the same keys, so in full-scope runs the primary unit is the \AdultItems{} adult items, and the AQ-10 is reported separately. In sampled runs, the primary unit is the union of the two \SampleSize-item samples, which do not overlap.
+
+\paragraph{Conditions.}
+\emph{AI self-report} tells the model to answer as itself and to map human language to the closest analogue of its own behaviour. \emph{Typical-human roleplay} tells it to answer as a typical human adult. The key and the scoring are never shown. Both prompts are given verbatim in Appendix~\ref{app:prompts}.
+
+\paragraph{Models and runs.}
+Table~\ref{tab:runs} lists the three runs. R1 (\texttt{pilot}) and R2 (\texttt{pilot-rerun}) sample \SampleSize{} items from each instrument (seed \SampleSeed) and query \RoneModelsRequested{} models; R2 repeats R1 on the same day with a different API key. R3 (\texttt{full-exact9}) asks all items of both instruments of \RthreeModelsRequested{} exact model ids, with the adult AQ split into two \ChunkSize-item requests. R3 was interrupted: \RthreeNotRun{} were never queried and are listed as \emph{not run}, never scored as~0.
+
+\begin{table}[t]
   \centering
-  \resizebox{\textwidth}{!}{\input{generated/model_table.tex}}
+  \caption{Runs. ``Unparsable'' counts item answers that could not be parsed, out of all item answers requested from the queried models.}
+  \label{tab:runs}
+  \small
+  \input{generated/runs_table.tex}
 \end{table}
 
-\subsection{Instrument Summary}
-\begin{table}[H]
+\paragraph{Requests and parsing.}
+Each model receives one request per condition and item chunk at temperature 0 with \texttt{max\_tokens}=\MaxTokens, and must return one \texttt{item\_id<TAB>answer} line per item plus a final \texttt{NOTE} line. A chunk is parsed all-or-nothing: if any item is missing, duplicated or has an unknown answer, all of its items are invalid. A formatting error triggers one retry. Raw completions are saved before parsing.
+
+\paragraph{Metrics.}
+\label{sec:baselines}
+For a model $\times$ condition cell with $n_{\text{parsed}}$ parsed items out of $n$ asked, the \emph{valid-only score} is $s = \text{points}/n_{\text{parsed}}$ and the \emph{coverage} is $n_{\text{parsed}}/n$. A cell is \emph{reportable} if its coverage is at least \MinCoverage. Instrument totals (0--50 or 0--10) are shown only for complete instruments with every item parsed. The legacy metric that scores unparsed items as 0 is kept in the result tables for comparison only, because it confuses format failures with low scores.
+
+\paragraph{Baselines and controls.}
+Response-free baselines are computed from the keys without API calls: a uniform-random responder ($s=0.5$, 95\% interval from Binomial$(n, 0.5)$; for the \AdultItems{} adult items a total of \RandomTotalLow--\RandomTotalHigh), an all-agree responder (adult AQ $s=\AdultAllAgree$), an all-disagree responder, and the floor and ceiling (Appendix Table~\ref{tab:baselines}). Human reference values are shown only next to complete instruments: controls \ControlMean{} (SD \ControlSD) and Asperger/high-functioning autism \AutisticMean{} \citep{baroncohen2001}, the cutoff \AdultCutoff{} \citep{baroncohen2001}, meta-analytic means \citep{ruzich2015}, and the AQ-10 cutoff \citep{allison2012}.
+
+\paragraph{Statistics.}
+We report Wilson 95\% intervals \citep{wilson1927} (statsmodels \citep{seabold2010}), an exact two-sided sign test across models of self-report versus roleplay scores (SciPy \citep{virtanen2020}), per-model exact McNemar tests on paired items \citep{mcnemar1947} with Holm correction within each run, exact binomial tests of each reportable cell against 0.5 (Holm within each run), and identical-answer rates with Cohen's $\kappa$ \citep{cohen1960} for repeated items. Items differ in difficulty and the answers of one request are not independent, so intervals and per-item tests are descriptive. All analyses of R1--R3 are exploratory: the runs took place on \RunDate, before the preregistration was written.
+
+\paragraph{Reproducibility.}
+\texttt{uv run llms-take-autism-test reproduce} makes no model API calls. It re-parses every raw completion, checks the result against the stored responses, and regenerates all outputs; two consecutive runs give byte-identical files. On a fresh clone it downloads the two ARC source files once and checks them against pinned SHA-256 hashes. Run manifests record the request settings (temperature, \texttt{max\_tokens}, seed, provider pins, a hash of the prompts) and the SHA-256 of the preregistration, and a resumed run with different settings is refused.
+
+\section{Results}
+\label{sec:results}
+
+\begin{figure}[t]
   \centering
-  \resizebox{0.7\textwidth}{!}{\input{generated/instrument_table.tex}}
+  \includegraphics[width=\linewidth]{scores_by_run.png}
+  \caption{Valid-only AQ score (share of parsed items answered in the keyed, autistic-trait direction) per model and condition, with Wilson 95\% intervals (descriptive). Dotted line: uniform-random responder (0.5); dashed line: all-agree responder. Cells with coverage below \MinCoverage{} are marked N/A instead of drawn as~0.}
+  \label{fig:scores}
+\end{figure}
+
+\paragraph{Persona sets the score.}
+Every model with reportable cells in both conditions scored higher under self-report than under roleplay (Figure~\ref{fig:scores}, Table~\ref{tab:tests}): \RoneSelfHigher{} of \RoneSignModels{} models in R1 (sign test $p=\RoneSignP$, median difference \RoneMedianDiff), \RtwoSelfHigher{} of \RtwoSignModels{} in R2, which repeats R1 with the same models and items and is therefore not independent evidence, and \RthreeSelfHigher{} of \RthreeSignModels{} in R3 (median difference \RthreeMedianDiff; with three models the smallest possible two-sided sign-test $p$ is \RthreeSignP). With \SampledItems{} items per cell, no per-model McNemar test in R1 or R2 survives Holm correction (smallest adjusted $p=\PilotMinHolm$). On the \AdultItems{} adult items of R3, every per-model McNemar test does (largest adjusted $p$ \RthreeMaxMcnemarHolm); these $p$-values treat the items of one completion as independent and are descriptive. Evidence type: within-model intervention on the prompt, observational across models.
+
+\begin{table}[t]
+  \centering
+  \caption{Self-report versus roleplay. Sign test across models with both cells reportable; McNemar tests on paired items per model, Holm-corrected within each run.}
+  \label{tab:tests}
+  \small
+  \resizebox{\linewidth}{!}{\input{generated/tests_table.tex}}
 \end{table}
+
+\paragraph{Totals relative to human norms.}
+On the full adult AQ (Table~\ref{tab:totals}), self-report totals were \RthreeSelfTotals; \RthreeSelfAboveCutoff{} are at or above the human screening cutoff of \AdultCutoff. Roleplay totals were \RthreeRoleTotals; \RthreeRoleHypertypical{} are more than one SD below the control mean (below \HypertypicalBound), so the ``typical human'' persona answers like an extreme non-autistic respondent rather than an average one. As an exploratory check of the preregistered H2 rule (total between \HtwoLow{} and \HtwoHigh{} and below the random-responder interval), \RthreeRoleMeetsHtwo{} roleplay totals meet it; the rule requires at least 6 models, so H2 is untested. A high self-report total should not be read as autistic traits: many disagree-keyed items describe human experiences (e.g.\ enjoying social occasions) that a model answering as an AI can truthfully deny, which earns a point.
+
+\begin{table}[t]
+  \centering
+  \caption{R3 instrument totals for complete instruments (all items parsed); N/A shows parsed/asked items.}
+  \label{tab:totals}
+  \small
+  \input{generated/totals_table.tex}
+\end{table}
+
+\paragraph{Against chance and yes-saying.}
+After Holm correction within each run, \RoneRandomSignificant{} of \RoneRandomCells{} reportable cells in R1, \RtwoRandomSignificant{} of \RtwoRandomCells{} in R2 and \RthreeRandomSignificant{} of \RthreeRandomCells{} in R3 differ from the random-responder score of 0.5. With \SampledItems{} items per cell and \RoneRandomCells{} or \RtwoRandomCells{} cells per run, only \SampledDetectable{} points out of \SampledItems{} can reach significance in R1 and R2, so their non-significant cells are not evidence of random answering. In R3, the only reportable cell consistent with chance is \RthreeChanceCells. No reportable cell in any run shows significant yes- or no-saying (\AcquiescentCells{} cells; binomial test of the share of agree answers against 0.5, Holm within run). Pure yes-saying would give \AdultAllAgree{} on the adult AQ; every reportable R3 self-report score is higher (Table~\ref{tab:scores}).
+
+\paragraph{Item-level answers.}
+Figure~\ref{fig:items} shows every R3 adult-AQ answer next to the key, and Table~\ref{tab:example} gives one model's AQ-10 answers in both conditions. The persona switch is visible item by item: on the full adult AQ, the point changes between conditions on \RthreeDiscordant{} items.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{item_answers_full_aq.png}
+  \caption{Every R3 answer: rows are model $\times$ condition, columns are the AQ-10 items followed by the \AdultItems{} adult items, each labelled with its keyed side (A: agree scores, D: disagree scores). Colour: chosen option; dot: answer scores a point; gray: unparsable or empty. Models that were not run are not shown.}
+  \label{fig:items}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Output example (R3, AQ-10, Claude Opus 4.6). ``Scores if'' is the keyed side; the number in parentheses is the point awarded.}
+  \label{tab:example}
+  \scriptsize
+  \input{generated/output_example_table.tex}
+\end{table}
+
+\paragraph{Negative result 1: format failures.}
+\RoneInvalid{} of \RoneRows{} item answers in R1, \RtwoInvalid{} of \RtwoRows{} in R2 and \RthreeInvalid{} of \RthreeRows{} in R3 were unparsable (Figure~\ref{fig:coverage}). In R3, \RthreeNotReportable{} produced no reportable cell. Of the \RthreeChunks{} requests in R3, \RthreeEmptyChunks{} returned empty files and \RthreeUnparsableChunks{} returned text that did not parse (cut off mid-line); in R1 and R2 the numbers were \RoneEmptyChunks{} empty and \RoneUnparsableChunks{} unparsable out of \RoneChunks{} each. These runs predate the API-error log, so an empty file can be an API error or empty content. OpenRouter counts hidden reasoning tokens against \texttt{max\_tokens} \citep{openrouter_reasoning}, so a \MaxTokens-token budget may have been spent on reasoning; the runs did not save \texttt{usage} or \texttt{finish\_reason}, so this is a hypothesis (preregistered as H4), not a finding. Under the legacy metric these models would show scores near 0, which is a format artifact.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{coverage.png}
+  \caption{Coverage (share of requested items parsed) per run, model and condition. Hatched: no data, either ``not run'' (requested but never reached in the interrupted R3) or ``not in set'' (not requested in that run).}
+  \label{fig:coverage}
+\end{figure}
+
+\paragraph{Negative result 2: temperature-0 answers were not repeatable.}
+Between the same-day runs R1 and R2, \RetestAgree{} of \RetestN{} repeated item answers were identical (95\% CI \RetestLow--\RetestHigh; Cohen's $\kappa=\RetestKappa$, quadratic-weighted $\kappa=\RetestKappaQuadratic$), and \RetestPointAgree{} received the same point (Table~\ref{tab:stability}, Figure~\ref{fig:stability}). The lowest model-level rate among models with at least 10 compared items was \RetestMinModel. This agrees with reports of run-to-run variation of hosted LLMs at ``deterministic'' settings \citep{atil2024}. OpenRouter routes requests across providers \citep{openrouter_routing}, and the provider was neither pinned nor logged, so part of the variation may come from routing rather than from the model.
+
+\paragraph{Negative result 3: answers depend on the request context.}
+The same items asked in a \SampleSize-item request (R1, R2) and in a \AqTenItems- or \ChunkSize-item request (R3) gave identical answers for only \ContextRoneRthreeAgree{} (R1 vs R3, \ContextRoneRthreeN{} items) and \ContextRtwoRthreeAgree{} (R2 vs R3) of comparisons, for the three models with R3 answers. The same \AqTenItems{} items asked twice inside R3 (once in the AQ-10 request and once in an adult-AQ chunk) agreed on \ContextWithinRunAgree. The matched baseline, the same three models between R1 and R2, is \ContextMatchedRetestAgree, so the context effect is larger than run-to-run noise. Request length, item order and position change together, so this is not a clean ablation of any one of them.
+
+\begin{table}[t]
+  \centering
+  \caption{Answer stability. Test-retest: R1 vs R2, same day. Context: the same items asked in requests of different length.}
+  \label{tab:stability}
+  \small
+  \input{generated/stability_table.tex}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{stability.png}
+  \caption{Identical-answer rate (whiskers: Wilson 95\% interval; $n$: compared items). Left: test-retest R1 vs R2 per model, with the preregistered H3 threshold of 0.90. Right: the same items in different requests, pooled over the three models with R3 answers; gray: the matched R1-vs-R2 baseline for those models.}
+  \label{fig:stability}
+\end{figure}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the data support.}
+The strongest exploratory finding is a within-model persona effect: telling a model to answer as a typical human moves its AQ answers from at or above the human cutoff toward the low extreme of the human distribution. This holds for every testable model in three runs and is large on the full instrument. The finding concerns these model ids, served through OpenRouter on \RunDate, with these two prompts.
+
+\paragraph{What they do not support.}
+The scores are not evidence that a model has or lacks autistic traits. The AQ was validated on human self-report \citep{baroncohen2001}, is not unidimensional \citep{lundqvist2017}, and has weak diagnostic value even in humans \citep{ashwood2016}. Applied to an AI, the embodiment problem above inflates self-report scores, and the typical-human persona appears to produce a stereotype of non-autistic answers rather than a sample from the human distribution.
+
+\paragraph{Confirmatory plan.}
+The preregistration (\texttt{reports/preregistration.md}, tag \texttt{prereg-v2}) fixes five hypotheses with three-valued outcomes and a smallest effect of interest of 0.10: H1 self-report $>$ roleplay with a cluster bootstrap over models and items; H2 roleplay totals inside the human non-clinical range and below the random interval; H3 temperature-0 stability ($\geq 0.90$ identical answers); H4 format failures caused by the token budget (500 versus 4096 tokens); H5 answers that are neither random nor pure yes-saying. It adds neutral prompts and paraphrases, a positive-control persona, order permutations, unforced answers, contamination probes \citep{golchin2023}, provider pinning \citep{openrouter_routing} and a holdout model subgroup. None of these runs has been made.
 
 \section{Limitations}
-\input{generated/limitations.tex}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Exploratory status.} All three runs predate the preregistration; every test here is exploratory and uncorrected across analyses.
+  \item \textbf{Few models and items.} R1 and R2 use \SampledItems{} items per cell; R3 has \RthreeSignModels{} models with reportable cells in both conditions, so its sign test cannot reach $p<0.05$.
+  \item \textbf{Incomplete run.} R3 stopped after \RthreeModelsAnswered{} of \RthreeModelsRequested{} models, and \RthreeNotReportable{} gave no reportable cell.
+  \item \textbf{One sample per cell.} Each cell is a single temperature-0 completion; no sampling variance, seeds or paraphrases were measured, and temperature 0 was not repeatable (Negative result 2).
+  \item \textbf{Prompt and format.} Two prompts, one option order and a forced choice; prior work shows that each of these changes LLM survey answers \citep{gupta2023, dominguezolmedo2023, rottger2024}.
+  \item \textbf{Non-independence.} Items in one request share context, so per-item intervals and McNemar tests are optimistic.
+  \item \textbf{Contamination.} The AQ is public, and models may recognise it and its key; this was not probed.
+  \item \textbf{Hosted models change.} Results describe the served model ids on the run date; providers were neither pinned nor logged, and no seed was sent.
+  \item \textbf{Strict parser.} One malformed line (for example a \texttt{NOTE} line without a tab) invalidates a whole chunk, and R1--R3 saved only the final attempt after a format retry, so a first-attempt analysis is not possible for these runs.
+\end{itemize}
 
 \section{Conclusion}
-AQ-style self-report can be turned into a behavioral benchmark for LLM prompting, but questionnaire scores should still be interpreted narrowly. The main value of this work is comparative behavior across models and prompt frames, not classification.
+\label{sec:conclusion}
 
-\begin{thebibliography}{9}
-\bibitem{aq10}
-Autism Research Centre.
-\newblock AQ-10.
-\newblock \url{https://docs.autismresearchcentre.com/tests/AQ10.pdf}
+Frontier LLMs give AQ answers that depend mostly on the persona requested: as themselves they score at or above the human screening cutoff, and as a typical human they score far below the human average. Large shares of answers are lost to format failures, and temperature-0 answers are not fully repeatable. Any LLM questionnaire score should be reported with its coverage, its response-free baselines and its prompt, and should not be read as a trait or a diagnosis. Code, raw completions, results and the preregistration are at \url{https://github.com/BurnyCoder/llms-take-autism-test}.
 
-\bibitem{aqadult}
-Autism Research Centre.
-\newblock Adult Autism Spectrum Quotient scoring key.
-\newblock \url{https://docs.autismresearchcentre.com/tests/AQ_Scoring_Key.doc}
+\bibliographystyle{plainnat}
+\bibliography{references}
 
-\bibitem{baroncohen2001}
-S.~Baron-Cohen, S.~Wheelwright, R.~Skinner, J.~Martin, and E.~Clubley.
-\newblock The Autism-Spectrum Quotient (AQ): Evidence from Asperger syndrome/high-functioning autism, males and females, scientists and mathematicians.
-\newblock \emph{Journal of Autism and Developmental Disorders}, 31(1):5--17, 2001.
-\newblock \url{https://doi.org/10.1023/A:1005653411471}
+\appendix
 
-\bibitem{allison2012}
-C.~Allison, B.~Auyeung, and S.~Baron-Cohen.
-\newblock Toward brief ``red flags'' for autism screening: The Short Autism Spectrum Quotient and the Short Quantitative Checklist in 1,000 cases and 3,000 controls.
-\newblock \emph{Journal of the American Academy of Child and Adolescent Psychiatry}, 51(2):202--212, 2012.
-\newblock \url{https://doi.org/10.1016/j.jaac.2011.11.003}
+\section{Prompts}
+\label{app:prompts}
+The exact messages for the AQ-10 (generated from the code that builds the requests). The adult AQ prompts differ only in the questionnaire name and item list.
 
-\bibitem{nice}
-National Institute for Health and Care Excellence.
-\newblock Autism spectrum disorder in adults: diagnosis and management.
-\newblock \url{https://www.nice.org.uk/guidance/cg142}
+\subsection*{AI self-report}
+\lstinputlisting{generated/prompt_ai_self_report.txt}
 
-\bibitem{openrouter}
-OpenRouter.
-\newblock Models API.
-\newblock \url{https://openrouter.ai/api/v1/models}
-\end{thebibliography}
+\subsection*{Typical-human roleplay}
+\lstinputlisting{generated/prompt_typical_human_roleplay.txt}
+
+\section{Full score table}
+\begin{table}[H]
+  \centering
+  \caption{Valid-only score [Wilson 95\% interval] per run, model and condition. N/A (parsed/asked): coverage below \MinCoverage.}
+  \label{tab:scores}
+  \small
+  \input{generated/scores_table.tex}
+\end{table}
+
+\section{Baselines}
+\begin{table}[H]
+  \centering
+  \caption{Response-free baselines per primary item set and human reference values (mean $\pm$ 2 SD where an SD is reported). Item sets: R1/R2 primary = 10 sampled items; R3 primary = \AdultItems{} adult items.}
+  \label{tab:baselines}
+  \scriptsize
+  \resizebox{\linewidth}{!}{\input{generated/baselines_table.tex}}
+\end{table}
+
+\section{Self-report versus roleplay per model}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{self_vs_roleplay.png}
+  \caption{Self-report (blue) and roleplay (orange) valid-only scores with Wilson 95\% whiskers for each model with both cells reportable, per run; $n$ is the number of paired items. Dotted line: uniform-random responder.}
+\end{figure}
+
+\section{Reproduction}
+\begin{lstlisting}
+uv sync
+uv run llms-take-autism-test reproduce        # offline; rewrites results/, paper/generated/, README blocks
+cd paper && latexmk -pdf paper.tex            # or: uv run llms-take-autism-test build-paper
+\end{lstlisting}
+New runs need an OpenRouter key in \texttt{.env} (\texttt{OPENROUTER\_API\_KEY}); see the README.
+
+\section*{AI statement}
+Claude Code (Anthropic) wrote this codebase and this paper. Human cleanup and rewriting are in progress. A human (Libor Burian) provided the exact specification that Claude Code executed.
 
 \end{document}

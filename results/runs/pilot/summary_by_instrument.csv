@@ -1,5 +1,5 @@
-instrument,condition,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
-aq10,ai_self_report,40,30,17,0.425,0.5666666666666667,10,0.75,False
-aq10,typical_human_roleplay,40,30,6,0.15,0.2,10,0.75,False
-aq_adult,ai_self_report,40,35,25,0.625,0.7142857142857143,5,0.875,True
-aq_adult,typical_human_roleplay,40,40,9,0.225,0.225,0,1.0,True
+instrument,condition,item_count,valid_items,agree_answers,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
+aq10,ai_self_report,40,30,11,17,0.425,0.5666666666666667,10,0.75,False
+aq10,typical_human_roleplay,40,30,20,6,0.15,0.2,10,0.75,False
+aq_adult,ai_self_report,40,35,20,25,0.625,0.7142857142857143,5,0.875,True
+aq_adult,typical_human_roleplay,40,40,15,9,0.225,0.225,0,1.0,True

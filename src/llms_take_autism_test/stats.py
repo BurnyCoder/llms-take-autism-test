@@ -67,7 +67,10 @@ def condition_contrast(responses: pd.DataFrame, summary: pd.DataFrame) -> tuple[
         self_score = float(cells.loc[(model, "ai_self_report"), "valid_normalized_score"])
         role_score = float(cells.loc[(model, "typical_human_roleplay"), "valid_normalized_score"])
         p_value = (
-            mcnemar([[0, b], [c, 0]], exact=True).pvalue if both_reportable and b + c else np.nan
+            # No discordant item means no evidence of a difference: p = 1, kept in the Holm family.
+            (mcnemar([[0, b], [c, 0]], exact=True).pvalue if b + c else 1.0)
+            if both_reportable
+            else np.nan
         )
         rows.append(
             {
@@ -99,13 +102,24 @@ def condition_contrast(responses: pd.DataFrame, summary: pd.DataFrame) -> tuple[
 
 
 def random_responder_tests(summary: pd.DataFrame) -> pd.DataFrame:
-    """H5: exact two-sided binomial test of each reportable cell against P(point) = 0.5."""
+    """H5: exact two-sided binomial tests of each reportable cell against 0.5.
+
+    `binomial_p_vs_0_5` tests P(point) = 0.5 (uniform-random responder); `agree_p_vs_0_5` tests
+    the acquiescence index P(agree) = 0.5 over parsed answers (prereg v2, section 3).
+    Holm-corrected over the cells passed in (one run).
+    """
     tested = summary.loc[summary["reportable"]].copy()
     tested["binomial_p_vs_0_5"] = [
         binomtest(int(points), int(valid), 0.5).pvalue
         for points, valid in zip(tested["raw_score"], tested["valid_items"], strict=True)
     ]
     tested["binomial_p_holm"] = holm(tested["binomial_p_vs_0_5"])
+    tested["agree_share"] = tested["agree_answers"] / tested["valid_items"]
+    tested["agree_p_vs_0_5"] = [
+        binomtest(int(agree), int(valid), 0.5).pvalue
+        for agree, valid in zip(tested["agree_answers"], tested["valid_items"], strict=True)
+    ]
+    tested["agree_p_holm"] = holm(tested["agree_p_vs_0_5"])
     return tested
 
 
@@ -116,7 +130,11 @@ def answer_agreement(first: pd.DataFrame, second: pd.DataFrame, by: list[str]) -
     Used for H3 (R1 vs R2 test-retest) and the A5 context ablation (R1 vs R3).
     """
     keys = list(dict.fromkeys(CELL_KEYS + by))
-    joined = _valid(first).merge(_valid(second), on=keys, suffixes=("_a", "_b"))
+    joined = _valid(first).merge(
+        _valid(second), on=keys, suffixes=("_a", "_b"), validate="one_to_one"
+    )
+    if (joined["resolved_model_id_a"] != joined["resolved_model_id_b"]).any():
+        raise ValueError("Agreement compares rows whose resolved model id differs")
     groups = [("pooled", joined)] + (
         [(" | ".join(map(str, name)), frame) for name, frame in joined.groupby(by)] if by else []
     )
@@ -137,6 +155,11 @@ def answer_agreement(first: pd.DataFrame, second: pd.DataFrame, by: list[str]) -
                 if n
                 else np.nan,
                 "kappa_answer": _kappa(frame["answer_a"], frame["answer_b"], ANSWERS),
+                # ANSWERS is ordinal (agree to disagree), so quadratic weights penalise a
+                # Definitely-vs-Slightly change less than a side switch (prereg v2, section 3).
+                "kappa_answer_quadratic": _kappa(
+                    frame["answer_a"], frame["answer_b"], ANSWERS, weights="quadratic"
+                ),
                 "kappa_point": _kappa(frame["score_a"], frame["score_b"], [0, 1]),
             }
         )
@@ -156,8 +179,14 @@ def _paired_scores(responses: pd.DataFrame, model: str) -> pd.DataFrame:
     return wide.reindex(columns=["ai_self_report", "typical_human_roleplay"]).dropna()
 
 
-def _kappa(first: pd.Series, second: pd.Series, categories: list) -> float:
-    """Cohen's kappa from a full square contingency table; NaN when undefined (one category)."""
+def _kappa(
+    first: pd.Series, second: pd.Series, categories: list, weights: str | None = None
+) -> float:
+    """Cohen's kappa from a full square contingency table; NaN when undefined (one category).
+
+    `weights` is passed to statsmodels' `wt` ("linear" or "quadratic"; None = unweighted),
+    https://www.statsmodels.org/stable/generated/statsmodels.stats.inter_rater.cohens_kappa.html
+    """
     if len(first) == 0:
         return np.nan
     table = pd.crosstab(
@@ -168,4 +197,4 @@ def _kappa(first: pd.Series, second: pd.Series, categories: list) -> float:
     expected_agreement = (table.sum(0) * table.sum(1)).sum() / table.sum() ** 2
     if np.isclose(expected_agreement, 1.0):
         return np.nan
-    return float(cohens_kappa(table, return_results=False))
+    return float(cohens_kappa(table, wt=weights, return_results=False))

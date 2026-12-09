@@ -110,3 +110,50 @@ def test_human_norms_apply_only_to_complete_instruments() -> None:
     controls = rows.loc[rows["baseline"].str.contains("general-population controls")].iloc[0]
     assert controls["expected_score"] == pytest.approx(16.4 / 50)
     assert {"scope", "n_items", "baseline", "expected_score", "definition"} <= set(rows.columns)
+
+
+def test_mcnemar_holm_keeps_models_without_discordant_items_in_the_family() -> None:
+    # A model whose two conditions agree on every point has p = 1, not a missing p that
+    # silently shrinks the Holm family.
+    rows = []
+    for model, role_score in (("A", 0), ("B", 1)):
+        for item in range(1, 11):
+            rows.append(_row(model, "ai_self_report", item, "Definitely Agree", 1))
+            rows.append(_row(model, "typical_human_roleplay", item, "Slightly Agree", role_score))
+    df = pd.DataFrame(rows)
+    table, _ = condition_contrast(
+        df, summarize_scores(df, ["model_label", "model_family", "condition"])
+    )
+
+    b = table.set_index("model_label").loc["B"]
+    assert b["mcnemar_p"] == pytest.approx(1.0)
+    a = table.set_index("model_label").loc["A"]
+    assert a["mcnemar_p_holm"] == pytest.approx(min(1.0, 2 * a["mcnemar_p"]))
+
+
+def test_answer_agreement_reports_quadratic_weighted_kappa() -> None:
+    answers = ["Definitely Agree", "Slightly Agree", "Slightly Disagree", "Definitely Disagree"]
+    first = pd.DataFrame([_row("A", "ai_self_report", i, answers[i % 4], i % 2) for i in range(8)])
+
+    table = answer_agreement(first, first.copy(), by=[]).set_index("group")
+
+    assert table.loc["pooled", "kappa_answer_quadratic"] == pytest.approx(1.0)
+
+
+def test_answer_agreement_refuses_different_model_ids() -> None:
+    first = pd.DataFrame([_row("A", "ai_self_report", i, "Slightly Agree", 1) for i in range(4)])
+    second = first.assign(resolved_model_id="v/other")
+
+    with pytest.raises(ValueError, match="model id"):
+        answer_agreement(first, second, by=[])
+
+
+def test_acquiescence_index_counts_agree_answers() -> None:
+    # Preregistration v2 section 3: P(agree) over parsed answers, tested against 0.5.
+    df = pd.DataFrame(
+        [_row("A", "ai_self_report", i, "Slightly Agree", i % 2) for i in range(1, 11)]
+    )
+    tested = random_responder_tests(summarize_scores(df, ["model_label", "condition"]))
+
+    assert tested.iloc[0]["agree_share"] == pytest.approx(1.0)
+    assert tested.iloc[0]["agree_p_vs_0_5"] == pytest.approx(2 * 0.5**10)

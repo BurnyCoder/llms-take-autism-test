@@ -16,6 +16,8 @@ from llms_take_autism_test.config import (
     OPENROUTER_REFERER,
     OPENROUTER_TITLE,
     PILOT_MODEL_FAMILIES,
+    PROVIDER_PINS,
+    REQUEST_SEED,
 )
 from llms_take_autism_test.types import (
     ExactModelSpec,
@@ -176,13 +178,30 @@ class CompletionResult:
     content: str
     finish_reason: str | None = None
     usage: dict[str, Any] = field(default_factory=dict)
+    provider: str | None = None  # serving provider reported by OpenRouter, e.g. "OpenAI"
+    served_model: str | None = None  # model id OpenRouter reports it actually used
 
     def metadata(self) -> dict[str, Any]:
-        return {"finish_reason": self.finish_reason, "usage": self.usage}
+        return {
+            "finish_reason": self.finish_reason,
+            "usage": self.usage,
+            "provider": self.provider,
+            "served_model": self.served_model,
+        }
 
 
 def max_tokens_from_env() -> int:
     return int(os.environ.get("OPENROUTER_MAX_TOKENS", DEFAULT_MAX_TOKENS))
+
+
+def request_settings() -> dict[str, Any]:
+    """Sampling settings sent with every request; also stored in the run manifest."""
+    return {
+        "temperature": 0,
+        "max_tokens": max_tokens_from_env(),
+        "seed": REQUEST_SEED,
+        "provider_pins": PROVIDER_PINS,
+    }
 
 
 @retry(
@@ -202,12 +221,7 @@ def chat_completion(
             "HTTP-Referer": OPENROUTER_REFERER,
             "X-Title": OPENROUTER_TITLE,
         },
-        json={
-            "model": model_id,
-            "messages": messages,
-            "temperature": 0,
-            "max_tokens": max_tokens_from_env(),
-        },
+        json=_request_body(model_id, messages),
     )
     response.raise_for_status()
     payload = response.json()
@@ -216,7 +230,23 @@ def chat_completion(
         content=_message_text(choice["message"].get("content")),
         finish_reason=choice.get("finish_reason"),
         usage=payload.get("usage") or {},
+        provider=payload.get("provider"),
+        served_model=payload.get("model"),
     )
+
+
+def _request_body(model_id: str, messages: list[dict[str, str]]) -> dict[str, Any]:
+    settings = request_settings()
+    body = {
+        "model": model_id,
+        "messages": messages,
+        "temperature": settings["temperature"],
+        "max_tokens": settings["max_tokens"],
+        "seed": settings["seed"],
+    }
+    if model_id in PROVIDER_PINS:
+        body["provider"] = {"order": PROVIDER_PINS[model_id], "allow_fallbacks": False}
+    return body
 
 
 def _message_text(content: object) -> str:

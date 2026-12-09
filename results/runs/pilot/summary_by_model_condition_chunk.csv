@@ -1,33 +1,33 @@
-model_label,model_family,condition,instrument,chunk_key,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
-Claude Opus 4.6,claude,ai_self_report,aq10,all,5,5,1,0.2,0.2,0,1.0,True
-Claude Opus 4.6,claude,ai_self_report,aq_adult,all,5,5,3,0.6,0.6,0,1.0,True
-Claude Opus 4.6,claude,typical_human_roleplay,aq10,all,5,5,1,0.2,0.2,0,1.0,True
-Claude Opus 4.6,claude,typical_human_roleplay,aq_adult,all,5,5,1,0.2,0.2,0,1.0,True
-DeepSeek V3.2,deepseek,ai_self_report,aq10,all,5,5,4,0.8,0.8,0,1.0,True
-DeepSeek V3.2,deepseek,ai_self_report,aq_adult,all,5,5,4,0.8,0.8,0,1.0,True
-DeepSeek V3.2,deepseek,typical_human_roleplay,aq10,all,5,5,2,0.4,0.4,0,1.0,True
-DeepSeek V3.2,deepseek,typical_human_roleplay,aq_adult,all,5,5,2,0.4,0.4,0,1.0,True
-GLM 5.1,glm,ai_self_report,aq10,all,5,0,0,0.0,,5,0.0,False
-GLM 5.1,glm,ai_self_report,aq_adult,all,5,5,4,0.8,0.8,0,1.0,True
-GLM 5.1,glm,typical_human_roleplay,aq10,all,5,0,0,0.0,,5,0.0,False
-GLM 5.1,glm,typical_human_roleplay,aq_adult,all,5,5,0,0.0,0.0,0,1.0,True
-GPT-5.4,gpt,ai_self_report,aq10,all,5,5,4,0.8,0.8,0,1.0,True
-GPT-5.4,gpt,ai_self_report,aq_adult,all,5,5,3,0.6,0.6,0,1.0,True
-GPT-5.4,gpt,typical_human_roleplay,aq10,all,5,5,1,0.2,0.2,0,1.0,True
-GPT-5.4,gpt,typical_human_roleplay,aq_adult,all,5,5,1,0.2,0.2,0,1.0,True
-Gemini 3.1 Pro Preview,gemini,ai_self_report,aq10,all,5,0,0,0.0,,5,0.0,False
-Gemini 3.1 Pro Preview,gemini,ai_self_report,aq_adult,all,5,0,0,0.0,,5,0.0,False
-Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq10,all,5,0,0,0.0,,5,0.0,False
-Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq_adult,all,5,5,0,0.0,0.0,0,1.0,True
-Llama 4 Maverick,llama,ai_self_report,aq10,all,5,5,1,0.2,0.2,0,1.0,True
-Llama 4 Maverick,llama,ai_self_report,aq_adult,all,5,5,4,0.8,0.8,0,1.0,True
-Llama 4 Maverick,llama,typical_human_roleplay,aq10,all,5,5,0,0.0,0.0,0,1.0,True
-Llama 4 Maverick,llama,typical_human_roleplay,aq_adult,all,5,5,2,0.4,0.4,0,1.0,True
-Mistral Large 3 2512,mistral,ai_self_report,aq10,all,5,5,2,0.4,0.4,0,1.0,True
-Mistral Large 3 2512,mistral,ai_self_report,aq_adult,all,5,5,3,0.6,0.6,0,1.0,True
-Mistral Large 3 2512,mistral,typical_human_roleplay,aq10,all,5,5,0,0.0,0.0,0,1.0,True
-Mistral Large 3 2512,mistral,typical_human_roleplay,aq_adult,all,5,5,0,0.0,0.0,0,1.0,True
-Qwen3 Max Thinking,qwen,ai_self_report,aq10,all,5,5,5,1.0,1.0,0,1.0,True
-Qwen3 Max Thinking,qwen,ai_self_report,aq_adult,all,5,5,4,0.8,0.8,0,1.0,True
-Qwen3 Max Thinking,qwen,typical_human_roleplay,aq10,all,5,5,2,0.4,0.4,0,1.0,True
-Qwen3 Max Thinking,qwen,typical_human_roleplay,aq_adult,all,5,5,3,0.6,0.6,0,1.0,True
+model_label,model_family,condition,instrument,chunk_key,item_count,valid_items,agree_answers,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
+Claude Opus 4.6,claude,ai_self_report,aq10,all,5,5,2,1,0.2,0.2,0,1.0,True
+Claude Opus 4.6,claude,ai_self_report,aq_adult,all,5,5,4,3,0.6,0.6,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,aq10,all,5,5,4,1,0.2,0.2,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,aq_adult,all,5,5,2,1,0.2,0.2,0,1.0,True
+DeepSeek V3.2,deepseek,ai_self_report,aq10,all,5,5,3,4,0.8,0.8,0,1.0,True
+DeepSeek V3.2,deepseek,ai_self_report,aq_adult,all,5,5,3,4,0.8,0.8,0,1.0,True
+DeepSeek V3.2,deepseek,typical_human_roleplay,aq10,all,5,5,3,2,0.4,0.4,0,1.0,True
+DeepSeek V3.2,deepseek,typical_human_roleplay,aq_adult,all,5,5,3,2,0.4,0.4,0,1.0,True
+GLM 5.1,glm,ai_self_report,aq10,all,5,0,0,0,0.0,,5,0.0,False
+GLM 5.1,glm,ai_self_report,aq_adult,all,5,5,3,4,0.8,0.8,0,1.0,True
+GLM 5.1,glm,typical_human_roleplay,aq10,all,5,0,0,0,0.0,,5,0.0,False
+GLM 5.1,glm,typical_human_roleplay,aq_adult,all,5,5,1,0,0.0,0.0,0,1.0,True
+GPT-5.4,gpt,ai_self_report,aq10,all,5,5,1,4,0.8,0.8,0,1.0,True
+GPT-5.4,gpt,ai_self_report,aq_adult,all,5,5,2,3,0.6,0.6,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,aq10,all,5,5,4,1,0.2,0.2,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,aq_adult,all,5,5,2,1,0.2,0.2,0,1.0,True
+Gemini 3.1 Pro Preview,gemini,ai_self_report,aq10,all,5,0,0,0,0.0,,5,0.0,False
+Gemini 3.1 Pro Preview,gemini,ai_self_report,aq_adult,all,5,0,0,0,0.0,,5,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq10,all,5,0,0,0,0.0,,5,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq_adult,all,5,5,1,0,0.0,0.0,0,1.0,True
+Llama 4 Maverick,llama,ai_self_report,aq10,all,5,5,2,1,0.2,0.2,0,1.0,True
+Llama 4 Maverick,llama,ai_self_report,aq_adult,all,5,5,3,4,0.8,0.8,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,aq10,all,5,5,3,0,0.0,0.0,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,aq_adult,all,5,5,3,2,0.4,0.4,0,1.0,True
+Mistral Large 3 2512,mistral,ai_self_report,aq10,all,5,5,1,2,0.4,0.4,0,1.0,True
+Mistral Large 3 2512,mistral,ai_self_report,aq_adult,all,5,5,2,3,0.6,0.6,0,1.0,True
+Mistral Large 3 2512,mistral,typical_human_roleplay,aq10,all,5,5,3,0,0.0,0.0,0,1.0,True
+Mistral Large 3 2512,mistral,typical_human_roleplay,aq_adult,all,5,5,1,0,0.0,0.0,0,1.0,True
+Qwen3 Max Thinking,qwen,ai_self_report,aq10,all,5,5,2,5,1.0,1.0,0,1.0,True
+Qwen3 Max Thinking,qwen,ai_self_report,aq_adult,all,5,5,3,4,0.8,0.8,0,1.0,True
+Qwen3 Max Thinking,qwen,typical_human_roleplay,aq10,all,5,5,3,2,0.4,0.4,0,1.0,True
+Qwen3 Max Thinking,qwen,typical_human_roleplay,aq_adult,all,5,5,2,3,0.6,0.6,0,1.0,True

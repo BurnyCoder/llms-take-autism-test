@@ -13,3 +13,5 @@ paper/*.fls
 paper/*.log
 paper/*.out
 .env
+paper/*.bbl
+paper/*.blg
