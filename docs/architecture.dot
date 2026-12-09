@@ -1,0 +1,35 @@
+// Pipeline architecture of llms-take-autism-test, rendered by figures.render_architecture
+// with graphviz `dot` (https://graphviz.org/doc/info/lang.html).
+digraph pipeline {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.45, bgcolor="white",
+         label="llms-take-autism-test: from official AQ sources to scored, audited results", labelloc=t];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#F2F2F2", color="#555555"];
+  edge  [color="#555555", fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_sources {
+    label="1. prepare (sources.py, benchmark.py)"; style="rounded,dashed"; color="#0072B2";
+    arc   [label="ARC AQ10.pdf +\nAQ_Scoring_Key.doc", fillcolor="#DCEBF7"];
+    parse [label="pdftotext / strings\n→ 10 + 50 items\n+ answer keys", fillcolor="#DCEBF7"];
+    scope [label="scope: sampled 5+5\nor full 10+50\n(25-item chunks)", fillcolor="#DCEBF7"];
+  }
+  subgraph cluster_run {
+    label="2. run (runner.py, prompting.py, openrouter.py)"; style="rounded,dashed"; color="#E69F00";
+    prompt [label="prompt per chunk\n2 conditions:\nAI self-report |\ntypical-human roleplay\n(key hidden)", fillcolor="#FCEBCF"];
+    api    [label="OpenRouter API\ntemp 0, max_tokens\n8-9 LLMs", fillcolor="#FCEBCF"];
+    raw    [label="raw/*.txt\n+ meta.json\n(finish_reason, usage)", fillcolor="#FCEBCF"];
+  }
+  subgraph cluster_score {
+    label="3. score (runner.parse_completion_table)"; style="rounded,dashed"; color="#009E73";
+    tsv   [label="parse TSV\n1 retry if invalid", fillcolor="#D5F0E6"];
+    key   [label="dichotomise vs key\nagree/disagree → 0/1", fillcolor="#D5F0E6"];
+    resp  [label="responses.jsonl\n(one row per item)", fillcolor="#D5F0E6"];
+  }
+  subgraph cluster_report {
+    label="4. reproduce (report.py; offline)"; style="rounded,dashed"; color="#CC79A7";
+    stats [label="valid-only scores, coverage,\nWilson CIs, baselines,\nsign / McNemar / binomial,\ntest-retest κ", fillcolor="#F5E1EC"];
+    out   [label="results/tables + figures\nREADME / docs blocks\npaper.pdf · website", fillcolor="#F5E1EC"];
+  }
+  arc -> parse -> scope -> prompt -> api -> raw -> tsv -> key -> resp -> stats -> out;
+  raw -> tsv [style=invis];
+  tsv -> api [label="retry", style=dashed, constraint=false];
+}

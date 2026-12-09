@@ -15,12 +15,12 @@ from llms_take_autism_test.benchmark import (
 from llms_take_autism_test.config import (
     AQ10_INSTRUMENT,
     AQ_ADULT_INSTRUMENT,
-    ARTIFACTS_DIR,
     CONDITION_LABELS,
     DEFAULT_MODEL_SET,
     DEFAULT_QUESTION_SCOPE,
     DEFAULT_RUN_LABEL,
     LOGS_DIR,
+    RESULTS_DIR,
     RUNS_DIR,
 )
 from llms_take_autism_test.openrouter import (
@@ -66,7 +66,7 @@ def prepare_pipeline(
     manifest["chunk_plan"] = build_chunk_plan(selected_items, question_scope)
     manifest["model_set"] = model_set
     manifest["requested_model_ids"] = requested_model_ids(model_set)
-    write_json(ARTIFACTS_DIR / "benchmark_manifest.json", manifest)
+    write_json(RESULTS_DIR / "benchmark_manifest.json", manifest)
     return manifest
 
 
@@ -89,7 +89,7 @@ def run_benchmark(
     manifest["chunk_plan"] = chunk_plan
     manifest["model_set"] = model_set
     manifest["requested_model_ids"] = requested_model_ids(model_set)
-    write_json(ARTIFACTS_DIR / "benchmark_manifest.json", manifest)
+    write_json(RESULTS_DIR / "benchmark_manifest.json", manifest)
 
     logger.info("Fetching OpenRouter model catalog")
     catalog = fetch_model_catalog()
@@ -222,7 +222,20 @@ def repair_run_from_raw(
     expected_question_scope: QuestionScopeName | None = None,
     expected_model_set: ModelSetName | None = None,
 ) -> Path:
-    """Re-parse saved raw completions into responses.jsonl without any API call.
+    """Re-parse saved raw completions and write responses.jsonl (and the manifest if changed)."""
+    run_dir = RUNS_DIR / run_label
+    manifest, responses = rescore_from_raw(run_label, expected_question_scope, expected_model_set)
+    write_json(run_dir / "run_manifest.json", manifest)
+    write_jsonl(run_dir / "responses.jsonl", responses)
+    return run_dir
+
+
+def rescore_from_raw(
+    run_label: str,
+    expected_question_scope: QuestionScopeName | None = None,
+    expected_model_set: ModelSetName | None = None,
+) -> tuple[dict[str, object], list[dict[str, object]]]:
+    """Re-parse saved raw completions with the current keys; no API call, no file writes.
 
     Models with no saved raw file at all were never reached (interrupted run) and are listed
     as `not_run` instead of being scored as invalid. A saved but empty file stays invalid.
@@ -307,9 +320,7 @@ def repair_run_from_raw(
             "not_run_models": not_run_models,
             "available_model_count": len(resolved_models) - len(not_run_models),
         }
-        write_json(manifest_path, manifest)
-    write_jsonl(run_dir / "responses.jsonl", responses)
-    return run_dir
+    return manifest, responses
 
 
 def _reconstruct_partial_manifest(run_dir: Path, run_label: str) -> dict[str, object]:
@@ -318,7 +329,7 @@ def _reconstruct_partial_manifest(run_dir: Path, run_label: str) -> dict[str, ob
     Older runners wrote the manifest only at the end; the shared benchmark manifest written at
     the start of that run holds the same scope, items, chunks and requested models.
     """
-    benchmark_manifest = read_json(ARTIFACTS_DIR / "benchmark_manifest.json")
+    benchmark_manifest = read_json(RESULTS_DIR / "benchmark_manifest.json")
     resolved_models = read_json(run_dir / "resolved_models.json")
     requested = benchmark_manifest.get("requested_model_ids", [])
     resolved_ids = [model["preferred_id"] for model in resolved_models]
@@ -404,10 +415,14 @@ def _run_single_completion(
             raw_response,
         )
         try:
-            return raw_response, parse_completion_table(raw_response, items), {
-                "attempts": attempts,
-                **result.metadata(),
-            }
+            return (
+                raw_response,
+                parse_completion_table(raw_response, items),
+                {
+                    "attempts": attempts,
+                    **result.metadata(),
+                },
+            )
         except ValueError as exc:
             LOGGER.warning("Unparsable output from %s: %s", model_id, exc)
     return raw_response, _invalid_rows(items), {"attempts": attempts, **attempts[-1]}
@@ -481,9 +496,13 @@ def _chunked_raw_completion_path(
     instrument: str,
     chunk_key: str,
 ) -> Path:
-    return run_dir / "raw" / (
-        f"{slugify(model_family)}__{slugify(condition)}__{slugify(instrument)}__"
-        f"{slugify(chunk_key)}.txt"
+    return (
+        run_dir
+        / "raw"
+        / (
+            f"{slugify(model_family)}__{slugify(condition)}__{slugify(instrument)}__"
+            f"{slugify(chunk_key)}.txt"
+        )
     )
 
 
@@ -493,6 +512,8 @@ def _legacy_raw_completion_path(
     condition: str,
     instrument: str,
 ) -> Path:
-    return run_dir / "raw" / (
-        f"{slugify(model_family)}__{slugify(condition)}__{slugify(instrument)}.txt"
+    return (
+        run_dir
+        / "raw"
+        / (f"{slugify(model_family)}__{slugify(condition)}__{slugify(instrument)}.txt")
     )
