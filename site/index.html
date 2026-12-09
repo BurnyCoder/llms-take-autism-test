@@ -69,7 +69,7 @@
 <main>
   <h1>LLMs Take an Autism Test</h1>
   <p class="lead">How frontier LLMs answer the Autism Spectrum Quotient (AQ), a human self-report screen for autistic traits, when asked to answer <strong>as themselves</strong> and <strong>as a typical human</strong>. Every number on this page is read from the results files written by <code>uv run llms-take-autism-test reproduce</code>.</p>
-  <p class="links"><a href="https://github.com/BurnyCoder/llms-take-autism-test">Code and data</a><a href="paper.pdf">Paper (PDF)</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/glossary.md">Glossary</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/reports/preregistration.md">Preregistration</a></p>
+  <p class="links"><a href="https://github.com/BurnyCoder/llms-take-autism-test">Code and data</a><a href="paper.pdf">Paper (PDF)</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/glossary.md">Glossary</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/reports/preregistration.md">Preregistration</a><a href="https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test">Dataset</a></p>
   <div class="note"><strong>Not a diagnosis.</strong> These scores describe how a language model answers a questionnaire written for people. Many items describe human experiences an AI can truthfully deny, and a denial can earn a point. All results here are exploratory: the three runs predate the preregistration.</div>
 
   <h2>Highlights</h2>
@@ -112,9 +112,9 @@
   <p class="caption" id="agree-caption"></p>
 
   <h2>How it works</h2>
-  <p>The official AQ-10 and 50-item adult AQ items from the Autism Research Centre were sent through OpenRouter at temperature 0, with the scoring key hidden. Answers had to follow a strict tab-separated format; a chunk that did not parse got one retry. Each answer in the keyed (autistic-trait) direction scores one point. The <strong>valid-only score</strong> divides points by the answers that parsed; a cell with fewer than 80% parsed is shown as N/A. Baselines need no model: a <strong>random responder</strong> scores 0.5 on average, and an <strong>always-agree responder</strong> scores the share of agree-keyed items. Full method: <a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/methodology.md">methodology</a>.</p>
+  <p>The official AQ-10 and 50-item adult AQ items from the <a href="https://www.autismresearchcentre.com/">Autism Research Centre</a> (Baron-Cohen et al., <a href="https://doi.org/10.1023/A:1005653411471">2001</a>; Allison et al., <a href="https://doi.org/10.1016/j.jaac.2011.11.003">2012</a>) were sent through OpenRouter at temperature 0, with the scoring key hidden. Answers had to follow a strict tab-separated format; a chunk that did not parse got one retry. Each answer in the keyed (autistic-trait) direction scores one point. The <strong>valid-only score</strong> divides points by the answers that parsed; a cell with fewer than 80% parsed is shown as N/A. Baselines need no model: a <strong>random responder</strong> scores 0.5 on average, and an <strong>always-agree responder</strong> scores the share of agree-keyed items. Full method: <a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/methodology.md">methodology</a>.</p>
 
-  <footer>Libor “Burny” Burian · Hypercurious Lab · <span id="generated"></span></footer>
+  <footer>Libor “Burny” Burian · Hypercurious Lab · <span id="generated"></span><br>AQ items: © Autism Research Centre, University of Cambridge, used for non-commercial research with acknowledgement (<a href="https://www.autismresearchcentre.com/research/tests/">terms</a>).</footer>
 </main>
 <script>
 "use strict";
@@ -142,7 +142,8 @@ function baseLayout(extra) {
     yaxis: { gridcolor: css("--border"), linecolor: css("--border"), zeroline: false },
   }, extra);
 }
-const CONFIG = { responsive: true, displaylogo: false };
+// No toolbar: it overlapped the legend; hover tooltips and the table view carry the values.
+const CONFIG = { responsive: true, displayModeBar: false };
 
 /* Highlights: the same generated Markdown as the README, rendered to bold text and lists. */
 function renderHighlights(md) {
@@ -188,13 +189,12 @@ function drawScores() {
     }));
   }
   const base = DATA.baselines.filter((b) => b.run_id === run && b.scope.includes("primary"));
-  // Two reference lines; labels go to opposite ends (one above, one below) so they never overlap.
-  const specs = [["Uniform-random responder", "dot", "end", "bottom"], ["All-agree (acquiescence)", "dash", "start", "top"]];
-  const lines = specs.map(([label, dash, textposition, yanchor]) => {
+  // Reference lines are named in the legend (shape showlegend, plotly.js >= 2.25), so no label sits on the bars.
+  const specs = [["Uniform-random responder", "dot"], ["All-agree (acquiescence)", "dash"]];
+  const lines = specs.map(([label, dash]) => {
     const b = base.find((x) => x.baseline === label);
     return b && { type: "line", xref: "paper", x0: 0, x1: 1, y0: b.expected_score, y1: b.expected_score,
-      line: { color: css("--neutral"), width: 1.5, dash }, label: { text: `${label} ${b.expected_score.toFixed(2)}`,
-      textposition, yanchor, font: { size: 11, color: css("--text-2") } } };
+      line: { color: css("--neutral"), width: 1.5, dash }, showlegend: true, name: `${label} ${b.expected_score.toFixed(2)}` };
   }).filter(Boolean);
   Plotly.react("score-chart", traces, baseLayout({
     barmode: "group", bargap: 0.25, bargroupgap: 0.06, shapes: lines, annotations,
