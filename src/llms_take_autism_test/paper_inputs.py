@@ -93,7 +93,10 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
         "RetestPointAgree": f"{retest.point_agreement:.3f}",
         "RetestKappaQuadratic": f"{retest.kappa_answer_quadratic:.2f}",
     }
-    context = tables["context_ablation"].query("group == 'pooled'").set_index("comparison")
+    context_all = tables["context_ablation"]
+    matched = context_all.loc[context_all["comparison"] == "R1 vs R2 (same models)", "group"]
+    values["ContextModels"] = str(int((matched != "pooled").sum()))
+    context = context_all.query("group == 'pooled'").set_index("comparison")
     for comparison, row in context.iterrows():
         word = CONTEXT_WORDS[comparison]
         values[f"Context{word}Agree"] = f"{row.answer_agreement:.3f}"

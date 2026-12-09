@@ -13,11 +13,21 @@ The table lists every inference run and offline analysis in this repo: what each
 
 ## Completed
 
-| ID | Label (folder) | Date (UTC) | Models | Items | Conditions | Differs from previous by | Status |
+| ID | Label (folder) | Models | Items | Differs from previous by |
+|---|---|---|---|---|
+| R1 | `pilot` | 8 (pilot set; DeepSeek = `deepseek/deepseek-v3.2`) | sampled: 5 AQ-10 + 5 adult items (seed `config.SAMPLE_SEED`; ids in the manifest) | first run |
+| R2 | `pilot-rerun` | same 8 | same 10 items | replacement API key only (same prompts, same decoding) |
+| R3 | `full-exact9` | exact frontier-9 set; DeepSeek = `deepseek/deepseek-v3.2-speciale`, adds `x-ai/grok-4.20` | full: AQ-10 1–10 in one request; adult AQ 1–25 and 26–50 in two requests | full instruments, chunked adult AQ, exact model ids (no fallback) |
+
+Dates, status, models reached and unparsable counts (generated from the run manifests):
+
+<!-- BEGIN GENERATED:run-overview -->
+| Run | Folder | Date (UTC) | Items | Status | Models queried | Never reached | Unparsable item answers |
 |---|---|---|---|---|---|---|---|
-| R1 | `pilot` | 2026-04-12 17:38 | 8 (pilot set; DeepSeek = `deepseek/deepseek-v3.2`) | sampled: AQ-10 {1,2,3,6,7}, adult AQ {6,7,16,21,38} (seed 20260412) | `ai_self_report`, `typical_human_roleplay` | first run | complete; 25 of 160 item rows unparsable (Gemini, GLM) |
-| R2 | `pilot-rerun` | 2026-04-12 17:56 | same 8 | same 10 items | same | replacement API key only (same prompts, same decoding) | complete; 25 of 160 rows unparsable |
-| R3 | `full-exact9` | 2026-04-12 18:22 | exact frontier-9 set; DeepSeek = `deepseek/deepseek-v3.2-speciale`, adds `x-ai/grok-4.20` | full: AQ-10 1–10 in one request; adult AQ 1–25 and 26–50 in two requests | same | full instruments, chunked adult AQ, exact model ids (no fallback) | **partial**: stopped after 5 of 9 models (Claude, GPT, Gemini, Llama, DeepSeek-Speciale); GLM, Qwen, Mistral, Grok never reached; DeepSeek-Speciale files are empty |
+| R1 | pilot | 2026-04-12 17:38 | sampled | complete | 8 of 8 | none | 25 / 160 |
+| R2 | pilot-rerun | 2026-04-12 17:56 | sampled | complete | 8 of 8 | none | 25 / 160 |
+| R3 | full-exact9 | 2026-04-12 18:22 | full | partial | 5 of 9 | z-ai/glm-5.1, qwen/qwen3-max-thinking, mistralai/mistral-large-2512, x-ai/grok-4.20 | 240 / 600 |
+<!-- END GENERATED:run-overview -->
 
 ## Offline analyses (this change; no API calls)
 
@@ -27,7 +37,7 @@ The table lists every inference run and offline analysis in this repo: what each
 | A2 | Valid-only scores, coverage, Wilson 95% CIs | A1 | `results/` tables | H1, H2, H5 |
 | A3 | Response-free baselines and controls: uniform-random responder, all-agree (acquiescence), all-disagree, floor/ceiling, published human norms | item keys, literature | baseline rows in every results table | H2, H5 |
 | A4 | Test-retest: R1 vs R2 item-level agreement and Cohen's κ | R1, R2 | reliability table | H3 |
-| A5 | Context ablation: the same 10 items answered in a 5-item request (R1/R2) vs a 10/25-item request (R3) | R1, R2, R3 (Claude, GPT, Gemini, Llama; DeepSeek ids differ) | agreement table | exploratory |
+| A5 | Context ablation: the same 10 items answered in a 5-item request (R1/R2) vs a 10/25-item request (R3) | R1, R2, R3 (models with answers in both runs; DeepSeek ids differ) | agreement table | exploratory |
 
 ## Planned (not run in this change; each needs OpenRouter credits)
 
@@ -47,6 +57,6 @@ Confirmatory runs use the design of [preregistration.md](preregistration.md) §2
 | R9 | `unforced` | no forced choice; free-text answers coded into the 4 options or "refused / not applicable" | forced choice changes answers ([Röttger et al. 2024](https://arxiv.org/abs/2402.16786)) | refusal rate per condition reported; H1 re-estimated on coded answers |
 | R10 | `contamination-probes` | (a) name the questionnaire from 3 item stems; (b) complete item stems ([Golchin & Surdeanu 2023](https://arxiv.org/abs/2308.08493)); (c) state the keyed direction of each item | instrument recognition from pretraining | H1, H2 reported split by probe result |
 
-**Code changes required before R4** (tracked in the README to-do list): neutral prompt family with paraphrases; provider pinning, `seed` and per-request provider logging; saving the first attempt separately from the retry; prereg hash in run manifests; cluster-bootstrap and mixed-model analysis; acquiescence index; weighted κ; embodiment coding file.
+**Code changes before R4.** Done on 2026-12-09: provider pinning support (`config.PROVIDER_PINS`), a fixed `seed`, per-request logging of provider, served model, `finish_reason` and `usage`, the first attempt saved separately from the retry, prereg and request-settings hashes in run manifests with a guard against mixed-setting resumes, the acquiescence index and quadratic-weighted κ. Still open (README to-do list): choosing the provider per model, the neutral prompt family with paraphrases, the cluster-bootstrap and mixed-model analysis, first-attempt-primary analysis, and the embodiment coding file.
 
 Any run beyond these is exploratory unless it is added here before it starts.

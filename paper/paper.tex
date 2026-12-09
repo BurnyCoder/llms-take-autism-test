@@ -190,7 +190,7 @@ Figure~\ref{fig:items} shows every R3 adult-AQ answer next to the key, and Table
 Between the same-day runs R1 and R2, \RetestAgree{} of \RetestN{} repeated item answers were identical (95\% CI \RetestLow--\RetestHigh; Cohen's $\kappa=\RetestKappa$, quadratic-weighted $\kappa=\RetestKappaQuadratic$), and \RetestPointAgree{} received the same point (Table~\ref{tab:stability}, Figure~\ref{fig:stability}). The lowest model-level rate among models with at least 10 compared items was \RetestMinModel. This agrees with reports of run-to-run variation of hosted LLMs at ``deterministic'' settings \citep{atil2024}. OpenRouter routes requests across providers \citep{openrouter_routing}, and the provider was neither pinned nor logged, so part of the variation may come from routing rather than from the model.
 
 \paragraph{Negative result 3: answers depend on the request context.}
-The same items asked in a \SampleSize-item request (R1, R2) and in a \AqTenItems- or \ChunkSize-item request (R3) gave identical answers for only \ContextRoneRthreeAgree{} (R1 vs R3, \ContextRoneRthreeN{} items) and \ContextRtwoRthreeAgree{} (R2 vs R3) of comparisons, for the three models with R3 answers. The same \AqTenItems{} items asked twice inside R3 (once in the AQ-10 request and once in an adult-AQ chunk) agreed on \ContextWithinRunAgree. The matched baseline, the same three models between R1 and R2, is \ContextMatchedRetestAgree, so the context effect is larger than run-to-run noise. Request length, item order and position change together, so this is not a clean ablation of any one of them.
+The same items asked in a \SampleSize-item request (R1, R2) and in a \AqTenItems- or \ChunkSize-item request (R3) gave identical answers for only \ContextRoneRthreeAgree{} (R1 vs R3, \ContextRoneRthreeN{} items) and \ContextRtwoRthreeAgree{} (R2 vs R3) of comparisons, for the \ContextModels{} models with R3 answers. The same \AqTenItems{} items asked twice inside R3 (once in the AQ-10 request and once in an adult-AQ chunk) agreed on \ContextWithinRunAgree. The matched baseline, the same \ContextModels{} models between R1 and R2, is \ContextMatchedRetestAgree, so the context effect is larger than run-to-run noise. Request length, item order and position change together, so this is not a clean ablation of any one of them.
 
 \begin{table}[t]
   \centering
@@ -203,7 +203,7 @@ The same items asked in a \SampleSize-item request (R1, R2) and in a \AqTenItems
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.8\linewidth]{stability.png}
-  \caption{Identical-answer rate (whiskers: Wilson 95\% interval; $n$: compared items). Left: test-retest R1 vs R2 per model, with the preregistered H3 threshold of 0.90. Right: the same items in different requests, pooled over the three models with R3 answers; gray: the matched R1-vs-R2 baseline for those models.}
+  \caption{Identical-answer rate (whiskers: Wilson 95\% interval; $n$: compared items). Left: test-retest R1 vs R2 per model, with the preregistered H3 threshold of 0.90. Right: the same items in different requests, pooled over the \ContextModels{} models with R3 answers; gray: the matched R1-vs-R2 baseline for those models.}
   \label{fig:stability}
 \end{figure}
 
