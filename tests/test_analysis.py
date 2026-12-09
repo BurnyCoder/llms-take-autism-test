@@ -1,9 +1,10 @@
 import json
 
 import pandas as pd
+import pytest
 
 from llms_take_autism_test import analysis
-from llms_take_autism_test.analysis import summarize_scores
+from llms_take_autism_test.analysis import primary_items, summarize_scores
 
 
 def _rows(valid_scores: list[int | None]) -> pd.DataFrame:
@@ -64,6 +65,8 @@ def test_analyze_run_accepts_legacy_pilot_layout(tmp_path, monkeypatch) -> None:
                     "item_id": item_id,
                     "valid": True,
                     "score": 1,
+                    "answer": "Definitely Agree",
+                    "keyed_response": "agree",
                 }
             )
     (run_dir / "responses.jsonl").write_text(
@@ -91,4 +94,17 @@ def test_primary_items_exclude_aq10_duplicates_in_full_runs() -> None:
     )
     full = analysis.primary_items(frame, "full")
     assert list(full["instrument"]) == ["aq_adult", "aq_adult"]
-    assert len(analysis.primary_items(frame, "sampled")) == 3
+    sampled = frame.assign(item_id=[2, 5, 6])  # AQ-10 item 2 is adult item 28: no overlap
+    assert len(analysis.primary_items(sampled, "sampled")) == 3
+
+
+def test_primary_items_reject_overlapping_samples() -> None:
+    # AQ-10 item 1 is adult item 5; sampling both would count one item twice.
+    df = pd.DataFrame(
+        [
+            {"instrument": "aq10", "item_id": 1},
+            {"instrument": "aq_adult", "item_id": 5},
+        ]
+    )
+    with pytest.raises(ValueError, match="duplicate"):
+        primary_items(df, "sampled")

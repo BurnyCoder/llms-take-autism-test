@@ -8,8 +8,16 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from llms_take_autism_test.benchmark import item_ids_from_manifest, validate_run_selection
-from llms_take_autism_test.config import AQ_ADULT_INSTRUMENT, MIN_REPORTABLE_COVERAGE, RUNS_DIR
+from llms_take_autism_test.baselines import item_keys, response_free_baselines
+from llms_take_autism_test.benchmark import validate_run_selection
+from llms_take_autism_test.config import (
+    AQ10_ADULT_ITEM_MAP,
+    AQ10_INSTRUMENT,
+    AQ_ADULT_INSTRUMENT,
+    MIN_REPORTABLE_COVERAGE,
+    RUNS_DIR,
+)
+from llms_take_autism_test.stats import add_wilson
 from llms_take_autism_test.utils import read_json, read_jsonl
 
 MODEL_KEYS = ["model_label", "model_family"]
@@ -23,10 +31,17 @@ def summarize_scores(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     cells whose parsed share reaches MIN_REPORTABLE_COVERAGE.
     """
     valid = df["valid"].astype(bool)
-    grouped = df.assign(valid_flag=valid.astype(int), valid_score=df["score"].where(valid))
+    answers = df["answer"] if "answer" in df else pd.Series("", index=df.index)
+    agree = valid & answers.isin(["Definitely Agree", "Slightly Agree"])
+    grouped = df.assign(
+        valid_flag=valid.astype(int),
+        valid_score=df["score"].where(valid),
+        agree_flag=agree.astype(int),  # for the acquiescence index P(agree)
+    )
     summary = grouped.groupby(keys, as_index=False).agg(
         item_count=("item_id", "count"),
         valid_items=("valid_flag", "sum"),
+        agree_answers=("agree_flag", "sum"),
         raw_score=("score", "sum"),
         combined_normalized_score=("score", "mean"),
         valid_normalized_score=("valid_score", "mean"),
@@ -47,6 +62,11 @@ def primary_items(df: pd.DataFrame, question_scope: str) -> pd.DataFrame:
     """
     if question_scope == "full":
         return df.loc[df["instrument"] == AQ_ADULT_INSTRUMENT]
+    sampled_aq10 = df.loc[df["instrument"] == AQ10_INSTRUMENT, "item_id"].map(AQ10_ADULT_ITEM_MAP)
+    sampled_adult = df.loc[df["instrument"] == AQ_ADULT_INSTRUMENT, "item_id"]
+    overlap = set(sampled_aq10) & set(sampled_adult)
+    if overlap:  # holds for seed 20260412; another seed could sample the same item twice
+        raise ValueError(f"Sampled AQ-10 items duplicate sampled adult items {sorted(overlap)}")
     return df
 
 
@@ -68,12 +88,6 @@ def analyze_run(
         df["chunk_key"] = "all"  # pilot-era runs sent each instrument as one chunk
 
     question_scope = manifest.get("question_scope", "sampled")
-    ids = item_ids_from_manifest(manifest)
-    total_item_count = (
-        len(ids[AQ_ADULT_INSTRUMENT])
-        if question_scope == "full"
-        else sum(len(item_ids) for item_ids in ids.values())
-    )
 
     primary = primary_items(df, question_scope)
     summary = summarize_scores(primary, [*MODEL_KEYS, "condition"])
@@ -93,9 +107,9 @@ def analyze_run(
 
     _plot_model_scores(
         summary=summary,
+        primary=primary,
         destination=run_dir / "model_scores.png",
-        total_item_count=total_item_count,
-        question_scope=question_scope,
+        run_label=run_label,
     )
 
     return {
@@ -123,58 +137,22 @@ def _condition_pivot(summary: pd.DataFrame) -> pd.DataFrame:
 
 def _plot_model_scores(
     summary: pd.DataFrame,
+    primary: pd.DataFrame,
     destination: Path,
-    total_item_count: int,
-    question_scope: str,
+    run_label: str,
 ) -> None:
-    """Grouped bars of valid-only scores; cells below the coverage threshold are hatched N/A."""
-    ordered = summary["model_label"].drop_duplicates().tolist()
+    """Per-run copy of the scores figure, drawn by the same axis code as scores_by_run.png."""
+    from llms_take_autism_test import figures  # local: figures is the plotting layer above us
+
+    items = item_keys(primary)
+    baselines = response_free_baselines(items, f"{run_label} primary items")
     fig, ax = plt.subplots(figsize=(12, 6))
-    width = 0.35
-    conditions = (
-        ("ai_self_report", "AI self-report", "#1f77b4"),
-        ("typical_human_roleplay", "Typical human roleplay", "#ff7f0e"),
+    title = (
+        f"{run_label}: valid-only AQ score per model and condition ({len(items)} items per cell)"
     )
-    for offset, (condition, label, color) in zip((-width / 2, width / 2), conditions, strict=True):
-        cells = summary.set_index(["model_label", "condition"])
-        for index, model in enumerate(ordered):
-            row = cells.loc[(model, condition)]
-            x = index + offset
-            if bool(row["reportable"]):
-                ax.bar(
-                    x,
-                    float(row["valid_normalized_score"]),
-                    width=width,
-                    color=color,
-                    label=label if index == 0 else None,
-                )
-            else:
-                ax.bar(
-                    x,
-                    1.0,
-                    width=width,
-                    color="none",
-                    edgecolor="grey",
-                    hatch="//",
-                    label="N/A: <80% of items parsed" if index == 0 and offset < 0 else None,
-                )
-                ax.text(
-                    x,
-                    0.5,
-                    f"N/A\n{int(row['valid_items'])}/{int(row['item_count'])}",
-                    ha="center",
-                    va="center",
-                    fontsize=8,
-                    color="dimgrey",
-                )
-    ax.axhline(0.5, color="black", linestyle=":", linewidth=1, label="Uniform-random responder")
-    ax.set_xticks(list(range(len(ordered))))
-    ax.set_xticklabels(ordered, rotation=30, ha="right")
-    ax.set_ylim(0, 1)
-    ax.set_ylabel("Valid-only normalized AQ score (share of parsed items in scored direction)")
-    scope = "Full AQ" if question_scope == "full" else "AQ subset"
-    ax.set_title(f"{scope} score across {total_item_count} items by model and prompting condition")
-    ax.legend(fontsize=8)
+    figures._score_axis(ax, add_wilson(summary), baselines, title=title)
+    ax.set_ylabel("Valid-only AQ score (share of parsed items in the keyed direction)")
+    ax.legend(handles=figures._score_legend(), fontsize=8, loc="upper right")
     fig.tight_layout()
     fig.savefig(destination, dpi=200)
     plt.close(fig)
