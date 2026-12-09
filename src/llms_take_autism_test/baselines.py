@@ -68,10 +68,29 @@ def response_free_baselines(keys: pd.DataFrame, scope: str) -> pd.DataFrame:
 
 
 def human_norm_rows(instrument_item_counts: dict[str, int]) -> pd.DataFrame:
-    """Published human reference values, kept only for instruments a run asked in full."""
-    rows = [
-        {**norm, "expected_score": norm["value"] / norm["max_score"]}
-        for norm in HUMAN_NORMS
-        if instrument_item_counts.get(norm["instrument"]) == norm["max_score"]
-    ]
+    """Published human reference values, kept only for instruments a run asked in full.
+
+    Rows use the baseline-table columns: the total is converted to the 0-1 score scale and,
+    where the source gives a population SD, the interval is mean +/- 2 SD (the H2 band).
+    """
+    rows = []
+    for norm in HUMAN_NORMS:
+        maximum = norm["max_score"]
+        if instrument_item_counts.get(norm["instrument"]) != maximum:
+            continue
+        value, sd = norm["value"], norm["sd"]
+        low, high = (value - 2 * sd, value + 2 * sd) if sd else (value, value)
+        rows.append(
+            {
+                "scope": norm["instrument"],
+                "n_items": maximum,
+                "baseline": f"Human: {norm['group']}",
+                "expected_score": value / maximum,
+                "interval_low": max(low, 0) / maximum,
+                "interval_high": min(high, maximum) / maximum,
+                "definition": f"{norm['statistic']} {value}/{maximum}"
+                + (f", SD {sd} (interval: ±2 SD)" if sd else "")
+                + f"; {norm['source']} {norm['url']}",
+            }
+        )
     return pd.DataFrame(rows)

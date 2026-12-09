@@ -21,6 +21,7 @@ from llms_take_autism_test.config import (
     DEFAULT_RUN_LABEL,
     LOGS_DIR,
     RESULTS_DIR,
+    ROOT_DIR,
     RUNS_DIR,
 )
 from llms_take_autism_test.openrouter import (
@@ -36,6 +37,7 @@ from llms_take_autism_test.types import ModelSetName, QuestionnaireItem, Questio
 from llms_take_autism_test.utils import (
     configure_logging,
     ensure_dir,
+    file_sha256,
     normalize_whitespace,
     read_json,
     slugify,
@@ -124,6 +126,8 @@ def run_benchmark(
         "available_model_count": len(available_models),
         "unavailable_models": unavailable_models,
         "resolved_models": [model.to_record() for model in resolved_models],
+        # Ties the run to the exact preregistration text it was run under (prereg v2, section 0).
+        "preregistration_sha256": file_sha256(ROOT_DIR / "reports" / "preregistration.md"),
     }
     # Written before the first API call so an interrupted run keeps its metadata.
     write_json(run_dir / "run_manifest.json", run_manifest)

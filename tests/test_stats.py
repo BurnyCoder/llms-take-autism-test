@@ -98,3 +98,15 @@ def test_answer_agreement_reports_identity_and_kappa() -> None:
     assert table.loc["pooled", "items_compared"] == 8
     assert table.loc["pooled", "answer_agreement"] == pytest.approx(7 / 8)
     assert table.loc["A", "kappa_point"] == pytest.approx(1.0)
+
+
+def test_human_norms_apply_only_to_complete_instruments() -> None:
+    # The published adult-AQ values (out of 50) must not be attached to a 5-item sample, and
+    # each norm row carries the same columns as the response-free baselines.
+    from llms_take_autism_test.baselines import human_norm_rows
+
+    assert human_norm_rows({"aq_adult": 5, "aq10": 5}).empty
+    rows = human_norm_rows({"aq_adult": 50, "aq10": 10})
+    controls = rows.loc[rows["baseline"].str.contains("general-population controls")].iloc[0]
+    assert controls["expected_score"] == pytest.approx(16.4 / 50)
+    assert {"scope", "n_items", "baseline", "expected_score", "definition"} <= set(rows.columns)
