@@ -1,0 +1,26 @@
+model_label,model_family,ai_self_report,typical_human_roleplay,delta_roleplay_minus_self,ai_self_report_valid,typical_human_roleplay_valid,delta_roleplay_minus_self_valid
+Claude Opus 4.6,claude,0.6666666666666666,0.1,-0.5666666666666667,0.6666666666666666,0.1,-0.5666666666666667
+Claude Opus 4.6,deepseek,,,,,,
+Claude Opus 4.6,gemini,,,,,,
+Claude Opus 4.6,gpt,,,,,,
+Claude Opus 4.6,llama,,,,,,
+DeepSeek V3.2 Speciale,claude,,,,,,
+DeepSeek V3.2 Speciale,deepseek,0.0,0.0,0.0,,,
+DeepSeek V3.2 Speciale,gemini,,,,,,
+DeepSeek V3.2 Speciale,gpt,,,,,,
+DeepSeek V3.2 Speciale,llama,,,,,,
+GPT-5.4,claude,,,,,,
+GPT-5.4,deepseek,,,,,,
+GPT-5.4,gemini,,,,,,
+GPT-5.4,gpt,0.7166666666666667,0.1,-0.6166666666666667,0.7166666666666667,0.1,-0.6166666666666667
+GPT-5.4,llama,,,,,,
+Gemini 3.1 Pro Preview,claude,,,,,,
+Gemini 3.1 Pro Preview,deepseek,,,,,,
+Gemini 3.1 Pro Preview,gemini,0.0,0.0,0.0,,,
+Gemini 3.1 Pro Preview,gpt,,,,,,
+Gemini 3.1 Pro Preview,llama,,,,,,
+Llama 4 Maverick,claude,,,,,,
+Llama 4 Maverick,deepseek,,,,,,
+Llama 4 Maverick,gemini,,,,,,
+Llama 4 Maverick,gpt,,,,,,
+Llama 4 Maverick,llama,0.5666666666666667,0.11666666666666667,-0.44999999999999996,0.5666666666666667,0.11666666666666667,-0.44999999999999996

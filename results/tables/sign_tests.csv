@@ -1,0 +1,4 @@
+run_id,run_label,models_tested,self_higher,roleplay_higher,ties,median_difference,sign_test_p
+R1,pilot,6,6,0,0,0.4,0.03125
+R2,pilot-rerun,6,6,0,0,0.4,0.03125
+R3,full-exact9,3,3,0,0,0.5666666666666667,0.25

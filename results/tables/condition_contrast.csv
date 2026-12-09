@@ -1,0 +1,22 @@
+model_label,both_reportable,paired_items,self_score,roleplay_score,difference_self_minus_roleplay,only_self_scores,only_roleplay_scores,mcnemar_p,mcnemar_p_holm,run_id,run_label
+Claude Opus 4.6,True,10,0.4,0.2,0.2,3,1,0.625,0.65625,R1,pilot
+DeepSeek V3.2,True,10,0.8,0.4,0.4,5,1,0.21875,0.65625,R1,pilot
+GLM 5.1,False,5,0.8,0.0,0.8,4,0,,,R1,pilot
+GPT-5.4,True,10,0.7,0.2,0.49999999999999994,6,1,0.125,0.625,R1,pilot
+Gemini 3.1 Pro Preview,False,0,,0.0,,0,0,,,R1,pilot
+Llama 4 Maverick,True,10,0.5,0.2,0.3,3,0,0.25,0.65625,R1,pilot
+Mistral Large 3 2512,True,10,0.5,0.0,0.5,5,0,0.0625,0.375,R1,pilot
+Qwen3 Max Thinking,True,10,0.9,0.5,0.4,4,0,0.125,0.625,R1,pilot
+Claude Opus 4.6,True,10,0.4,0.2,0.2,3,1,0.625,0.75,R2,pilot-rerun
+DeepSeek V3.2,True,10,0.6,0.1,0.5,6,1,0.125,0.5,R2,pilot-rerun
+GLM 5.1,False,0,,0.0,,0,0,,,R2,pilot-rerun
+GPT-5.4,True,10,0.7,0.1,0.6,7,1,0.0703125,0.375,R2,pilot-rerun
+Gemini 3.1 Pro Preview,False,0,,0.0,,0,0,,,R2,pilot-rerun
+Llama 4 Maverick,True,10,0.5,0.2,0.3,3,0,0.25,0.75,R2,pilot-rerun
+Mistral Large 3 2512,True,10,0.5,0.0,0.5,5,0,0.0625,0.375,R2,pilot-rerun
+Qwen3 Max Thinking,True,10,0.8,0.5,0.30000000000000004,3,0,0.25,0.75,R2,pilot-rerun
+Claude Opus 4.6,True,60,0.6666666666666666,0.1,0.5666666666666667,35,1,1.076841726899147e-09,3.230525180697441e-09,R3,full-exact9
+DeepSeek V3.2 Speciale,False,0,,,,0,0,,,R3,full-exact9
+GPT-5.4,True,60,0.7166666666666667,0.1,0.6166666666666667,40,3,3.0213413992896676e-09,6.042682798579335e-09,R3,full-exact9
+Gemini 3.1 Pro Preview,False,0,,,,0,0,,,R3,full-exact9
+Llama 4 Maverick,True,60,0.5666666666666667,0.11666666666666667,0.44999999999999996,28,1,1.1175870895385742e-07,1.1175870895385742e-07,R3,full-exact9

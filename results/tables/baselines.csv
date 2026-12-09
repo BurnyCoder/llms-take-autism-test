@@ -1,0 +1,26 @@
+scope,n_items,baseline,expected_score,interval_low,interval_high,definition,run_id
+R1 all 10 items,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R1
+R1 all 10 items,10,All-agree (acquiescence),0.6,0.6,0.6,agrees with every item; scores on agree-keyed items,R1
+R1 all 10 items,10,All-disagree,0.4,0.4,0.4,disagrees with every item; scores on disagree-keyed items,R1
+R1 all 10 items,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R1
+R1 all 10 items,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R1
+R2 all 10 items,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R2
+R2 all 10 items,10,All-agree (acquiescence),0.6,0.6,0.6,agrees with every item; scores on agree-keyed items,R2
+R2 all 10 items,10,All-disagree,0.4,0.4,0.4,disagrees with every item; scores on disagree-keyed items,R2
+R2 all 10 items,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R2
+R2 all 10 items,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R2
+R3 all 60 items,60,Uniform-random responder,0.5,0.36666666666666664,0.6333333333333333,"each option p=0.25, so P(point)=0.5 per item",R3
+R3 all 60 items,60,All-agree (acquiescence),0.4666666666666667,0.4666666666666667,0.4666666666666667,agrees with every item; scores on agree-keyed items,R3
+R3 all 60 items,60,All-disagree,0.5333333333333333,0.5333333333333333,0.5333333333333333,disagrees with every item; scores on disagree-keyed items,R3
+R3 all 60 items,60,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R3
+R3 all 60 items,60,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R3
+R3 aq10,10,Uniform-random responder,0.5,0.2,0.8,"each option p=0.25, so P(point)=0.5 per item",R3
+R3 aq10,10,All-agree (acquiescence),0.4,0.4,0.4,agrees with every item; scores on agree-keyed items,R3
+R3 aq10,10,All-disagree,0.6,0.6,0.6,disagrees with every item; scores on disagree-keyed items,R3
+R3 aq10,10,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R3
+R3 aq10,10,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R3
+R3 aq_adult,50,Uniform-random responder,0.5,0.36,0.64,"each option p=0.25, so P(point)=0.5 per item",R3
+R3 aq_adult,50,All-agree (acquiescence),0.48,0.48,0.48,agrees with every item; scores on agree-keyed items,R3
+R3 aq_adult,50,All-disagree,0.52,0.52,0.52,disagrees with every item; scores on disagree-keyed items,R3
+R3 aq_adult,50,Floor (never keyed direction),0.0,0.0,0.0,minimum possible,R3
+R3 aq_adult,50,Ceiling (always keyed direction),1.0,1.0,1.0,maximum possible,R3

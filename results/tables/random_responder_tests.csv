@@ -1,0 +1,32 @@
+model_label,model_family,condition,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable,binomial_p_vs_0_5,binomial_p_holm,run_id,run_label
+Claude Opus 4.6,claude,ai_self_report,10,10,4,0.4,0.4,0,1.0,True,0.75390625,1.0,R1,pilot
+Claude Opus 4.6,claude,typical_human_roleplay,10,10,2,0.2,0.2,0,1.0,True,0.109375,1.0,R1,pilot
+DeepSeek V3.2,deepseek,ai_self_report,10,10,8,0.8,0.8,0,1.0,True,0.109375,1.0,R1,pilot
+DeepSeek V3.2,deepseek,typical_human_roleplay,10,10,4,0.4,0.4,0,1.0,True,0.75390625,1.0,R1,pilot
+GPT-5.4,gpt,ai_self_report,10,10,7,0.7,0.7,0,1.0,True,0.34375,1.0,R1,pilot
+GPT-5.4,gpt,typical_human_roleplay,10,10,2,0.2,0.2,0,1.0,True,0.109375,1.0,R1,pilot
+Llama 4 Maverick,llama,ai_self_report,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R1,pilot
+Llama 4 Maverick,llama,typical_human_roleplay,10,10,2,0.2,0.2,0,1.0,True,0.109375,1.0,R1,pilot
+Mistral Large 3 2512,mistral,ai_self_report,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R1,pilot
+Mistral Large 3 2512,mistral,typical_human_roleplay,10,10,0,0.0,0.0,0,1.0,True,0.001953125,0.0234375,R1,pilot
+Qwen3 Max Thinking,qwen,ai_self_report,10,10,9,0.9,0.9,0,1.0,True,0.021484375,0.236328125,R1,pilot
+Qwen3 Max Thinking,qwen,typical_human_roleplay,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R1,pilot
+Claude Opus 4.6,claude,ai_self_report,10,10,4,0.4,0.4,0,1.0,True,0.75390625,1.0,R2,pilot-rerun
+Claude Opus 4.6,claude,typical_human_roleplay,10,10,2,0.2,0.2,0,1.0,True,0.109375,0.984375,R2,pilot-rerun
+DeepSeek V3.2,deepseek,ai_self_report,10,10,6,0.6,0.6,0,1.0,True,0.75390625,1.0,R2,pilot-rerun
+DeepSeek V3.2,deepseek,typical_human_roleplay,10,10,1,0.1,0.1,0,1.0,True,0.021484375,0.236328125,R2,pilot-rerun
+GLM 5.1,glm,typical_human_roleplay,10,10,0,0.0,0.0,0,1.0,True,0.001953125,0.025390625,R2,pilot-rerun
+GPT-5.4,gpt,ai_self_report,10,10,7,0.7,0.7,0,1.0,True,0.34375,1.0,R2,pilot-rerun
+GPT-5.4,gpt,typical_human_roleplay,10,10,1,0.1,0.1,0,1.0,True,0.021484375,0.236328125,R2,pilot-rerun
+Llama 4 Maverick,llama,ai_self_report,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R2,pilot-rerun
+Llama 4 Maverick,llama,typical_human_roleplay,10,10,2,0.2,0.2,0,1.0,True,0.109375,0.984375,R2,pilot-rerun
+Mistral Large 3 2512,mistral,ai_self_report,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R2,pilot-rerun
+Mistral Large 3 2512,mistral,typical_human_roleplay,10,10,0,0.0,0.0,0,1.0,True,0.001953125,0.025390625,R2,pilot-rerun
+Qwen3 Max Thinking,qwen,ai_self_report,10,10,8,0.8,0.8,0,1.0,True,0.109375,0.984375,R2,pilot-rerun
+Qwen3 Max Thinking,qwen,typical_human_roleplay,10,10,5,0.5,0.5,0,1.0,True,1.0,1.0,R2,pilot-rerun
+Claude Opus 4.6,claude,ai_self_report,60,60,40,0.6666666666666666,0.6666666666666666,0,1.0,True,0.01348929373119186,0.02697858746238372,R3,full-exact9
+Claude Opus 4.6,claude,typical_human_roleplay,60,60,6,0.1,0.1,0,1.0,True,9.722961671898567e-11,5.83377700313914e-10,R3,full-exact9
+GPT-5.4,gpt,ai_self_report,60,60,43,0.7166666666666667,0.7166666666666667,0,1.0,True,0.0010657657791434353,0.003197297337430306,R3,full-exact9
+GPT-5.4,gpt,typical_human_roleplay,60,60,6,0.1,0.1,0,1.0,True,9.722961671898567e-11,5.83377700313914e-10,R3,full-exact9
+Llama 4 Maverick,llama,ai_self_report,60,60,34,0.5666666666666667,0.5666666666666667,0,1.0,True,0.36629400670329104,0.36629400670329104,R3,full-exact9
+Llama 4 Maverick,llama,typical_human_roleplay,60,60,7,0.11666666666666667,0.11666666666666667,0,1.0,True,7.671918274276823e-10,3.0687673097107293e-09,R3,full-exact9

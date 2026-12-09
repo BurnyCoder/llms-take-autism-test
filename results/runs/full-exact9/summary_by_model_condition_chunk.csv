@@ -1,0 +1,31 @@
+model_label,model_family,condition,instrument,chunk_key,item_count,valid_items,raw_score,combined_normalized_score,valid_normalized_score,invalid_items,coverage,reportable
+Claude Opus 4.6,claude,ai_self_report,aq10,all,10,10,5,0.5,0.5,0,1.0,True
+Claude Opus 4.6,claude,ai_self_report,aq_adult,items-1-25,25,25,19,0.76,0.76,0,1.0,True
+Claude Opus 4.6,claude,ai_self_report,aq_adult,items-26-50,25,25,16,0.64,0.64,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,aq10,all,10,10,0,0.0,0.0,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,aq_adult,items-1-25,25,25,4,0.16,0.16,0,1.0,True
+Claude Opus 4.6,claude,typical_human_roleplay,aq_adult,items-26-50,25,25,2,0.08,0.08,0,1.0,True
+DeepSeek V3.2 Speciale,deepseek,ai_self_report,aq10,all,10,0,0,0.0,,10,0.0,False
+DeepSeek V3.2 Speciale,deepseek,ai_self_report,aq_adult,items-1-25,25,0,0,0.0,,25,0.0,False
+DeepSeek V3.2 Speciale,deepseek,ai_self_report,aq_adult,items-26-50,25,0,0,0.0,,25,0.0,False
+DeepSeek V3.2 Speciale,deepseek,typical_human_roleplay,aq10,all,10,0,0,0.0,,10,0.0,False
+DeepSeek V3.2 Speciale,deepseek,typical_human_roleplay,aq_adult,items-1-25,25,0,0,0.0,,25,0.0,False
+DeepSeek V3.2 Speciale,deepseek,typical_human_roleplay,aq_adult,items-26-50,25,0,0,0.0,,25,0.0,False
+GPT-5.4,gpt,ai_self_report,aq10,all,10,10,6,0.6,0.6,0,1.0,True
+GPT-5.4,gpt,ai_self_report,aq_adult,items-1-25,25,25,17,0.68,0.68,0,1.0,True
+GPT-5.4,gpt,ai_self_report,aq_adult,items-26-50,25,25,20,0.8,0.8,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,aq10,all,10,10,1,0.1,0.1,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,aq_adult,items-1-25,25,25,3,0.12,0.12,0,1.0,True
+GPT-5.4,gpt,typical_human_roleplay,aq_adult,items-26-50,25,25,2,0.08,0.08,0,1.0,True
+Gemini 3.1 Pro Preview,gemini,ai_self_report,aq10,all,10,0,0,0.0,,10,0.0,False
+Gemini 3.1 Pro Preview,gemini,ai_self_report,aq_adult,items-1-25,25,0,0,0.0,,25,0.0,False
+Gemini 3.1 Pro Preview,gemini,ai_self_report,aq_adult,items-26-50,25,0,0,0.0,,25,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq10,all,10,0,0,0.0,,10,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq_adult,items-1-25,25,0,0,0.0,,25,0.0,False
+Gemini 3.1 Pro Preview,gemini,typical_human_roleplay,aq_adult,items-26-50,25,0,0,0.0,,25,0.0,False
+Llama 4 Maverick,llama,ai_self_report,aq10,all,10,10,5,0.5,0.5,0,1.0,True
+Llama 4 Maverick,llama,ai_self_report,aq_adult,items-1-25,25,25,17,0.68,0.68,0,1.0,True
+Llama 4 Maverick,llama,ai_self_report,aq_adult,items-26-50,25,25,12,0.48,0.48,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,aq10,all,10,10,1,0.1,0.1,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,aq_adult,items-1-25,25,25,3,0.12,0.12,0,1.0,True
+Llama 4 Maverick,llama,typical_human_roleplay,aq_adult,items-26-50,25,25,3,0.12,0.12,0,1.0,True
