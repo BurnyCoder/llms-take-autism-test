@@ -453,7 +453,7 @@ The ids actually resolved in each run are read from the run manifests:
 - Exact McNemar via [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html), with Holm correction within each run.
 - Cohen's κ and quadratic-weighted κ via [statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.inter_rater.cohens_kappa.html).
 
-**Preregistration.** [reports/preregistration.md](reports/preregistration.md), git tag `prereg-v2`. It lists hypotheses H1–H5, their falsification criteria and the analysis plan. It was written after R1–R3, so every analysis of R1–R3 is exploratory. Its red-team review: [reports/reviews/01-preregistration-review.md](reports/reviews/01-preregistration-review.md). The code-and-results review with responses: [reports/reviews/02-code-results-review.md](reports/reviews/02-code-results-review.md).
+**Preregistration.** [reports/preregistration.md](reports/preregistration.md), git tag `prereg-v2`. It lists hypotheses H1–H5, their falsification criteria and the analysis plan. It was written after R1–R3, so every analysis of R1–R3 is exploratory. Its red-team review: [reports/reviews/01-preregistration-review.md](reports/reviews/01-preregistration-review.md). The code-and-results review with responses: [reports/reviews/02-code-results-review.md](reports/reviews/02-code-results-review.md). The final fact, citation and link audit: [reports/reviews/03-final-audit.md](reports/reviews/03-final-audit.md).
 
 ## Run matrix
 

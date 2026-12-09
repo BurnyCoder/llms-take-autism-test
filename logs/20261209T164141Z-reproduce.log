@@ -1,0 +1,26 @@
+2026-12-09 17:41:41,431 | INFO | Reproducing all tables, figures and generated text offline (no API calls)
+2026-12-09 17:41:41,712 | INFO | pilot: re-parse of 160 raw rows matches stored responses
+2026-12-09 17:41:42,222 | INFO | pilot-rerun: re-parse of 160 raw rows matches stored responses
+2026-12-09 17:41:42,718 | INFO | full-exact9: re-parse of 600 raw rows matches stored responses
+2026-12-09 17:41:44,679 | INFO | Wrote results/tables/scores_by_model_condition.csv (42 rows)
+2026-12-09 17:41:44,681 | INFO | Wrote results/tables/scores_by_model_condition_instrument.csv (84 rows)
+2026-12-09 17:41:44,682 | INFO | Wrote results/tables/baselines.csv (26 rows)
+2026-12-09 17:41:44,683 | INFO | Wrote results/tables/run_overview.csv (3 rows)
+2026-12-09 17:41:44,684 | INFO | Wrote results/tables/condition_contrast.csv (21 rows)
+2026-12-09 17:41:44,685 | INFO | Wrote results/tables/sign_tests.csv (3 rows)
+2026-12-09 17:41:44,685 | INFO | Wrote results/tables/random_responder_tests.csv (31 rows)
+2026-12-09 17:41:44,686 | INFO | Wrote results/tables/test_retest.csv (11 rows)
+2026-12-09 17:41:44,687 | INFO | Wrote results/tables/context_ablation.csv (16 rows)
+2026-12-09 17:41:44,689 | INFO | Wrote results/tables/output_failures.csv (94 rows)
+2026-12-09 17:41:53,696 | INFO | Figure results/figures/answers.gif
+2026-12-09 17:41:53,696 | INFO | Figure results/figures/architecture.png
+2026-12-09 17:41:53,696 | INFO | Figure results/figures/architecture.svg
+2026-12-09 17:41:53,696 | INFO | Figure results/figures/coverage.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/item_answers_full_aq.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/poster.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/scores_by_run.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/self_vs_roleplay.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/stability.png
+2026-12-09 17:41:53,697 | INFO | Figure results/figures/summary_card.png
+2026-12-09 17:41:54,220 | INFO | Wrote site/data/results.json for the results website
+2026-12-09 17:41:54,221 | INFO | Reproduce finished

@@ -14,6 +14,9 @@ Dates are when the work was done; run times are in the run manifests.
 | 2026-12-09 | Red-team code and results review; fixes (duplicate ids, API-error sentinel, settings guard, Holm ties, context controls, figure and highlight caveats); NeurIPS-style paper from generated macros | PR #6 |
 | 2026-12-09 | README in the research format; docs and experiment reports | PR #7 |
 | 2026-12-09 | Interactive results website (`site/`, data from `reproduce`) and GitHub Pages workflow | PR #8 |
-| 2026-12-09 | Hugging Face dataset with a generated card, in one collection | this change |
+| 2026-12-09 | Hugging Face dataset with a generated card, in one collection | PR #9 |
+| 2026-12-09 | Pages workflow split into build and deploy jobs | PR #10 |
+| 2026-12-09 | Docstrings for every module, function and class | PR #11 |
+| 2026-12-09 | Final audit: number provenance, review errata, citations and links, README preservation; paper links to code, dataset and site | this change |
 
 Next steps: [plan.md](plan.md).
