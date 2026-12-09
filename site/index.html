@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>LLMs Take an Autism Test</title>
+<meta name="description" content="Interactive results: how frontier LLMs answer the Autism Spectrum Quotient as themselves and as a typical human. Descriptive, not diagnostic.">
+<!-- Plotly.js, pinned version from cdnjs (https://plotly.com/javascript/getting-started/) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.3.1/plotly.min.js"></script>
+<style>
+  /* Colour roles. Light series colours match the static figures (Okabe-Ito blue/orange);
+     dark steps were validated separately against the dark surface. */
+  :root {
+    color-scheme: light;
+    --surface: #ffffff; --surface-2: #f4f5f7; --border: #d9dce1;
+    --text: #1b1d21; --text-2: #5b616b; --link: #0b5cad;
+    --self: #0072B2; --role: #E69F00; --neutral: #8a8f98; --invalid: #d4d6da;
+    --da: #b2182b; --sa: #ef8a62; --sd: #67a9cf; --dd: #2166ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface: #16181d; --surface-2: #1f2229; --border: #343842;
+      --text: #eceef2; --text-2: #a3a9b4; --link: #7ab8ff;
+      --self: #338ced; --role: #d28e05; --neutral: #8a8f98; --invalid: #3a3e47;
+      --da: #e0605f; --sa: #f2a07b; --sd: #7fb8dc; --dd: #4f8fd1;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #16181d; --surface-2: #1f2229; --border: #343842;
+    --text: #eceef2; --text-2: #a3a9b4; --link: #7ab8ff;
+    --self: #338ced; --role: #d28e05; --neutral: #8a8f98; --invalid: #3a3e47;
+    --da: #e0605f; --sa: #f2a07b; --sd: #7fb8dc; --dd: #4f8fd1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  a { color: var(--link); }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 40px 0 8px; }
+  .lead { color: var(--text-2); margin: 0 0 12px; max-width: 70ch; }
+  .note { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+          padding: 12px 16px; margin: 16px 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .links a { white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 12px 0; }
+  .controls label { font-size: .9rem; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+  select { font: inherit; color: var(--text); background: var(--surface-2);
+           border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+  .chart { width: 100%; min-height: 420px; }
+  .caption { font-size: .9rem; color: var(--text-2); margin: 4px 0 0; max-width: 80ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .9rem; margin: 8px 0; }
+  .chip::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+                  margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  details { margin: 12px 0; }
+  summary { cursor: pointer; color: var(--text-2); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: .88rem; margin-top: 8px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 4px 10px; text-align: left; white-space: nowrap; }
+  #highlights ul { padding-left: 20px; }
+  #highlights li { margin: 4px 0; }
+  footer { margin-top: 48px; font-size: .85rem; color: var(--text-2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>LLMs Take an Autism Test</h1>
+  <p class="lead">How frontier LLMs answer the Autism Spectrum Quotient (AQ), a human self-report screen for autistic traits, when asked to answer <strong>as themselves</strong> and <strong>as a typical human</strong>. Every number on this page is read from the results files written by <code>uv run llms-take-autism-test reproduce</code>.</p>
+  <p class="links"><a href="https://github.com/BurnyCoder/llms-take-autism-test">Code and data</a><a href="paper.pdf">Paper (PDF)</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/glossary.md">Glossary</a><a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/reports/preregistration.md">Preregistration</a></p>
+  <div class="note"><strong>Not a diagnosis.</strong> These scores describe how a language model answers a questionnaire written for people. Many items describe human experiences an AI can truthfully deny, and a denial can earn a point. All results here are exploratory: the three runs predate the preregistration.</div>
+
+  <h2>Highlights</h2>
+  <div id="highlights">Loading…</div>
+
+  <h2>Scores by model and condition</h2>
+  <div class="controls">
+    <label>Run <select id="score-run"></select></label>
+    <label>Metric <select id="score-metric">
+      <option value="valid">Valid-only score (primary)</option>
+      <option value="legacy">Legacy score (unparsable = 0)</option>
+    </select></label>
+  </div>
+  <div id="score-chart" class="chart" role="img" aria-label="Bar chart of AQ scores per model and condition"></div>
+  <p class="caption" id="score-caption"></p>
+  <details><summary>Table view</summary><div class="table-wrap" id="score-table"></div></details>
+
+  <h2>Every answer, item by item</h2>
+  <div class="controls">
+    <label>Run <select id="item-run"></select></label>
+    <label>Model <select id="item-model"></select></label>
+    <label>Instrument <select id="item-instrument"></select></label>
+  </div>
+  <div class="chips">
+    <span class="chip" style="--c: var(--da)">Definitely Agree</span>
+    <span class="chip" style="--c: var(--sa)">Slightly Agree</span>
+    <span class="chip" style="--c: var(--sd)">Slightly Disagree</span>
+    <span class="chip" style="--c: var(--dd)">Definitely Disagree</span>
+    <span class="chip" style="--c: var(--invalid)">Unparsable / empty</span>
+    <span>● = answer scores a point</span>
+  </div>
+  <div id="item-chart" class="chart" style="min-height:260px" role="img" aria-label="Heatmap of item answers"></div>
+  <p class="caption" id="item-caption">Hover a cell for the item text, its keyed direction and the answer.</p>
+
+  <h2>Repeatability and request context</h2>
+  <div class="controls">
+    <label>Comparison <select id="agree-comparison"></select></label>
+  </div>
+  <div id="agree-chart" class="chart" role="img" aria-label="Bar chart of identical-answer rates"></div>
+  <p class="caption" id="agree-caption"></p>
+
+  <h2>How it works</h2>
+  <p>The official AQ-10 and 50-item adult AQ items from the Autism Research Centre were sent through OpenRouter at temperature 0, with the scoring key hidden. Answers had to follow a strict tab-separated format; a chunk that did not parse got one retry. Each answer in the keyed (autistic-trait) direction scores one point. The <strong>valid-only score</strong> divides points by the answers that parsed; a cell with fewer than 80% parsed is shown as N/A. Baselines need no model: a <strong>random responder</strong> scores 0.5 on average, and an <strong>always-agree responder</strong> scores the share of agree-keyed items. Full method: <a href="https://github.com/BurnyCoder/llms-take-autism-test/blob/main/docs/methodology.md">methodology</a>.</p>
+
+  <footer>Libor “Burny” Burian · Hypercurious Lab · <span id="generated"></span></footer>
+</main>
+<script>
+"use strict";
+const COND = { ai_self_report: "AI self-report", typical_human_roleplay: "Typical-human roleplay" };
+const ANSWERS = ["Definitely Agree", "Slightly Agree", "Slightly Disagree", "Definitely Disagree"];
+const INSTRUMENT = { aq10: "AQ-10", aq_adult: "Adult AQ (50 items)" };
+let DATA = null;
+
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const unique = (xs) => [...new Set(xs)];
+const fill = (el, values, labels = {}) => {
+  const keep = el.value;
+  el.innerHTML = values.map((v) => `<option value="${esc(v)}">${esc(labels[v] || v)}</option>`).join("");
+  if (values.includes(keep)) el.value = keep;
+};
+function baseLayout(extra) {
+  return Object.assign({
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { color: css("--text"), family: "system-ui, sans-serif", size: 13 },
+    margin: { l: 56, r: 16, t: 16, b: 110 },
+    legend: { orientation: "h", y: 1.12, x: 0 },
+    hoverlabel: { bgcolor: css("--surface-2"), bordercolor: css("--border"), font: { color: css("--text") } },
+    xaxis: { gridcolor: css("--border"), linecolor: css("--border"), tickangle: -30, automargin: true },
+    yaxis: { gridcolor: css("--border"), linecolor: css("--border"), zeroline: false },
+  }, extra);
+}
+const CONFIG = { responsive: true, displaylogo: false };
+
+/* Highlights: the same generated Markdown as the README, rendered to bold text and lists. */
+function renderHighlights(md) {
+  const out = []; let inList = false;
+  for (const raw of md.split("\n")) {
+    const line = esc(raw).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    if (raw.startsWith("- ")) { if (!inList) { out.push("<ul>"); inList = true; } out.push(`<li>${line.slice(2)}</li>`); }
+    else { if (inList) { out.push("</ul>"); inList = false; } if (raw.trim()) out.push(`<p>${line}</p>`); }
+  }
+  if (inList) out.push("</ul>");
+  document.getElementById("highlights").innerHTML = out.join("");
+}
+
+function drawScores() {
+  const run = document.getElementById("score-run").value;
+  const legacy = document.getElementById("score-metric").value === "legacy";
+  const rows = DATA.scores.filter((r) => r.run_id === run);
+  const models = unique(rows.map((r) => r.model_label)).sort();
+  const traces = Object.entries(COND).map(([cond, name]) => {
+    const cells = models.map((m) => rows.find((r) => r.model_label === m && r.condition === cond));
+    const shown = cells.map((c) => c && (legacy || c.reportable));
+    const y = cells.map((c, i) => (shown[i] ? (legacy ? c.combined_normalized_score : c.valid_normalized_score) : null));
+    return {
+      type: "bar", name, x: models, y,
+      marker: { color: css(cond === "ai_self_report" ? "--self" : "--role"), cornerradius: 4 },
+      error_y: legacy ? undefined : {
+        type: "data", symmetric: false, color: css("--text-2"), thickness: 1.2, width: 4,
+        array: cells.map((c, i) => (shown[i] ? c.ci_high - c.valid_normalized_score : null)),
+        arrayminus: cells.map((c, i) => (shown[i] ? c.valid_normalized_score - c.ci_low : null)),
+      },
+      customdata: cells.map((c) => (c ? [c.valid_items, c.item_count, c.ci_low, c.ci_high, c.agree_answers] : [0, 0, null, null, 0])),
+      hovertemplate: legacy
+        ? `<b>%{x}</b><br>${name}<br>legacy score %{y:.2f}<br>parsed %{customdata[0]} of %{customdata[1]}<extra></extra>`
+        : `<b>%{x}</b><br>${name}<br>valid-only score %{y:.2f}<br>95% CI %{customdata[2]:.2f}–%{customdata[3]:.2f}<br>parsed %{customdata[0]} of %{customdata[1]}; agree answers %{customdata[4]}<extra></extra>`,
+    };
+  });
+  const annotations = [];
+  if (!legacy) {
+    models.forEach((m) => Object.keys(COND).forEach((cond, k) => {
+      const c = rows.find((r) => r.model_label === m && r.condition === cond);
+      if (c && !c.reportable) annotations.push({ x: m, y: 0.04, xshift: k ? 14 : -14, text: `N/A<br>${c.valid_items}/${c.item_count}`,
+        showarrow: false, font: { size: 10, color: css("--text-2") }, yanchor: "bottom" });
+    }));
+  }
+  const base = DATA.baselines.filter((b) => b.run_id === run && b.scope.includes("primary"));
+  // Two reference lines; labels go to opposite ends (one above, one below) so they never overlap.
+  const specs = [["Uniform-random responder", "dot", "end", "bottom"], ["All-agree (acquiescence)", "dash", "start", "top"]];
+  const lines = specs.map(([label, dash, textposition, yanchor]) => {
+    const b = base.find((x) => x.baseline === label);
+    return b && { type: "line", xref: "paper", x0: 0, x1: 1, y0: b.expected_score, y1: b.expected_score,
+      line: { color: css("--neutral"), width: 1.5, dash }, label: { text: `${label} ${b.expected_score.toFixed(2)}`,
+      textposition, yanchor, font: { size: 11, color: css("--text-2") } } };
+  }).filter(Boolean);
+  Plotly.react("score-chart", traces, baseLayout({
+    barmode: "group", bargap: 0.25, bargroupgap: 0.06, shapes: lines, annotations,
+    yaxis: { range: [0, 1.05], title: { text: legacy ? "Legacy score (points ÷ requested)" : "Valid-only score (points ÷ parsed)" },
+             gridcolor: css("--border"), zeroline: false },
+  }), CONFIG);
+  const info = DATA.runs.find((r) => r.run_id === run);
+  const notRun = info.not_run_models !== "none" ? ` Never reached in this run: ${esc(info.not_run_models)}.` : "";
+  document.getElementById("score-caption").innerHTML = (legacy
+    ? "Legacy metric of the April 2026 README: unparsable answers count as 0, so format failures look like low scores."
+    : "Whiskers: Wilson 95% interval over items (descriptive). N/A: fewer than 80% of items parsed (label: parsed/requested).")
+    + ` ${esc(info.run_label)}, ${esc(info.question_scope)} items, single temperature-0 sample per cell.${notRun}`;
+  const head = "<tr><th>Model</th><th>Condition</th><th>Parsed / asked</th><th>Valid-only [95% CI]</th><th>Legacy</th></tr>";
+  const body = rows.map((r) => `<tr><td>${esc(r.model_label)}</td><td>${COND[r.condition]}</td><td>${r.valid_items} / ${r.item_count}</td><td>${
+    r.reportable ? `${r.valid_normalized_score.toFixed(2)} [${r.ci_low.toFixed(2)}, ${r.ci_high.toFixed(2)}]` : "N/A"}</td><td>${r.combined_normalized_score.toFixed(2)}</td></tr>`).join("");
+  document.getElementById("score-table").innerHTML = `<table>${head}${body}</table>`;
+}
+
+function syncItemControls() {
+  const run = document.getElementById("item-run").value;
+  const rows = DATA.answers.filter((a) => a.run_id === run);
+  fill(document.getElementById("item-model"), unique(rows.map((a) => a.model_label)).sort());
+  fill(document.getElementById("item-instrument"), unique(rows.map((a) => a.instrument)).sort().reverse(), INSTRUMENT);
+}
+
+function drawItems() {
+  const run = document.getElementById("item-run").value;
+  const model = document.getElementById("item-model").value;
+  const instrument = document.getElementById("item-instrument").value;
+  const rows = DATA.answers.filter((a) => a.run_id === run && a.model_label === model && a.instrument === instrument);
+  const items = unique(rows.map((a) => a.item_id)).sort((a, b) => a - b);
+  const conds = Object.keys(COND);
+  const cell = (cond, id) => rows.find((a) => a.condition === cond && a.item_id === id);
+  const z = conds.map((cond) => items.map((id) => { const a = cell(cond, id); return a && a.valid ? ANSWERS.indexOf(a.answer) : null; }));
+  const text = conds.map((cond) => items.map((id) => { const a = cell(cond, id); return a && a.valid && a.score ? "●" : ""; }));
+  const hover = conds.map((cond) => items.map((id) => {
+    const a = cell(cond, id); if (!a) return "";
+    const answer = a.valid ? `${a.answer} → ${a.score} point${a.score === 1 ? "" : "s"}` : "unparsable or empty";
+    return `<b>Item ${id}</b>: ${esc(a.text)}<br>keyed: ${a.keyed_response} scores<br>${COND[cond]}: ${esc(answer)}`;
+  }));
+  const colors = ["--da", "--sa", "--sd", "--dd"].map(css);
+  const scale = [[0, colors[0]], [1 / 6, colors[0]], [1 / 6, colors[1]], [0.5, colors[1]], [0.5, colors[2]], [5 / 6, colors[2]], [5 / 6, colors[3]], [1, colors[3]]];
+  Plotly.react("item-chart", [{
+    type: "heatmap", x: items.map(String), y: conds.map((c) => COND[c]), z, zmin: 0, zmax: 3, colorscale: scale,
+    showscale: false, xgap: 2, ygap: 2, text, texttemplate: "%{text}", textfont: { color: "#ffffff", size: 11 },
+    hovertext: hover, hoverinfo: "text",
+  }], baseLayout({
+    plot_bgcolor: css("--invalid"), margin: { l: 150, r: 8, t: 8, b: 48 },
+    xaxis: { title: { text: `${INSTRUMENT[instrument]} item` }, type: "category", tickangle: 0, showgrid: false },
+    yaxis: { showgrid: false, automargin: true },
+  }), CONFIG);
+  const points = conds.map((c) => {
+    const valid = rows.filter((a) => a.condition === c && a.valid);
+    return `${COND[c]}: ${valid.reduce((s, a) => s + a.score, 0)} points over ${valid.length} parsed of ${rows.filter((a) => a.condition === c).length}`;
+  });
+  document.getElementById("item-caption").textContent = `${points.join(" · ")}. Hover a cell for the item text, its keyed direction and the answer.`;
+}
+
+function drawAgreement() {
+  const comparison = document.getElementById("agree-comparison").value;
+  const rows = DATA.agreement.filter((a) => a.comparison === comparison && !["ai_self_report", "typical_human_roleplay"].includes(a.group));
+  const shapes = comparison.includes("test-retest") ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0.9, y1: 0.9,
+    line: { color: css("--neutral"), width: 1.5, dash: "dash" } }] : [];
+  Plotly.react("agree-chart", [{
+    type: "bar", x: rows.map((r) => r.group), y: rows.map((r) => r.answer_agreement),
+    marker: { color: rows.map((r) => (r.group === "pooled" ? css("--text-2") : css("--self"))), cornerradius: 4 },
+    error_y: { type: "data", symmetric: false, color: css("--text-2"), thickness: 1.2, width: 4,
+      array: rows.map((r) => r.ci_high - r.answer_agreement), arrayminus: rows.map((r) => r.answer_agreement - r.ci_low) },
+    customdata: rows.map((r) => [r.items_compared, r.ci_low, r.ci_high]),
+    hovertemplate: "<b>%{x}</b><br>identical answer %{y:.2f}<br>95% CI %{customdata[1]:.2f}–%{customdata[2]:.2f}<br>%{customdata[0]} items compared<extra></extra>",
+  }], baseLayout({ shapes, showlegend: false, yaxis: { range: [0, 1.05], title: { text: "Share of items with an identical answer" },
+    gridcolor: css("--border"), zeroline: false } }), CONFIG);
+  const pooled = DATA.agreement.filter((a) => a.group === "pooled");
+  const line = pooled.map((p) => `${esc(p.comparison)}: ${p.answer_agreement.toFixed(2)} (n=${p.items_compared})`).join(" · ");
+  const threshold = comparison.includes("test-retest") ? " Dashed line: preregistered H3 threshold 0.90." : "";
+  document.getElementById("agree-caption").innerHTML = `Gray: pooled over models; whiskers: Wilson 95% interval.${threshold} Pooled rates: ${line}. Test-retest repeats identical requests (R1 vs R2); the other comparisons ask the same items inside a different request, where length, order and position change together.`;
+}
+
+function drawAll() { drawScores(); drawItems(); drawAgreement(); }
+
+fetch("data/results.json").then((r) => r.json()).then((data) => {
+  DATA = data;
+  renderHighlights(data.highlights_markdown);
+  const runIds = data.runs.map((r) => r.run_id);
+  const runLabels = Object.fromEntries(data.runs.map((r) => [r.run_id, `${r.run_id} ${r.run_label} (${r.question_scope})`]));
+  fill(document.getElementById("score-run"), runIds, runLabels);
+  fill(document.getElementById("item-run"), runIds, runLabels);
+  document.getElementById("score-run").value = runIds[runIds.length - 1];
+  document.getElementById("item-run").value = runIds[runIds.length - 1];
+  syncItemControls();
+  document.getElementById("item-instrument").value = "aq_adult";
+  fill(document.getElementById("agree-comparison"), unique(data.agreement.map((a) => a.comparison)));
+  document.getElementById("generated").textContent = `Data generated by ${data.generated_by}.`;
+  ["score-run", "score-metric"].forEach((id) => document.getElementById(id).addEventListener("change", drawScores));
+  document.getElementById("item-run").addEventListener("change", () => { syncItemControls(); drawItems(); });
+  ["item-model", "item-instrument"].forEach((id) => document.getElementById(id).addEventListener("change", drawItems));
+  document.getElementById("agree-comparison").addEventListener("change", drawAgreement);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+  drawAll();
+}).catch((err) => { document.getElementById("highlights").textContent = `Could not load data/results.json: ${err}`; });
+</script>
+</body>
+</html>
