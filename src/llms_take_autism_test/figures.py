@@ -398,15 +398,19 @@ def render_architecture(out: Path) -> None:
 
 
 def _headline(tables: dict[str, pd.DataFrame]) -> dict[str, str]:
-    """Short numeric facts reused by the summary card and the poster."""
+    """Short numeric facts reused by the summary card and the poster (caveats from review 02)."""
     signs = tables["sign_tests"].set_index("run_id")
     overview = tables["run_overview"].set_index("run_id")
     retest = tables["test_retest"].set_index("group").loc["pooled"]
+    context = tables["context_ablation"].query("group == 'pooled'").set_index("comparison")
     facts = {}
     for run_id, row in signs.iterrows():
-        facts[f"h1_{run_id}"] = (
-            f"{run_id}: self > roleplay in {row.self_higher}/{row.models_tested} "
-            f"models (sign test p={row.sign_test_p:.3f})"
+        count, p_value = f"{row.self_higher}/{row.models_tested}", f"{row.sign_test_p:.3f}"
+        facts[f"h1_{run_id}"] = {
+            "R1": f"R1: self > roleplay in {count} models (sign test p={p_value})",
+            "R2": f"R2, same-day repeat of R1: {count} (p={p_value})",
+        }.get(
+            run_id, f"{run_id}: {count} models (p={p_value}, the minimum for {row.models_tested})"
         )
     for run_id, row in overview.iterrows():
         facts[f"invalid_{run_id}"] = (
@@ -415,6 +419,15 @@ def _headline(tables: dict[str, pd.DataFrame]) -> dict[str, str]:
     facts["retest"] = (
         f"Test-retest R1 vs R2: {retest.answer_agreement:.0%} identical answers "
         f"(n={retest.items_compared}, κ={retest.kappa_answer:.2f})"
+    )
+    facts["context"] = (
+        f"Same items, other request: {context.loc['R1 vs R3', 'answer_agreement']:.0%} identical "
+        f"(matched retest {context.loc['R1 vs R2 (same models)', 'answer_agreement']:.0%})"
+    )
+    r3 = overview.loc["R3"]
+    not_run = len(str(r3.not_run_models).split(", ")) if r3.not_run_models != "none" else 0
+    facts["r3_partial"] = (
+        f"R3 stopped after {r3.models_requested - not_run} of {r3.models_requested} models"
     )
     return facts
 
@@ -438,11 +451,12 @@ def plot_summary_card(scores: pd.DataFrame, tables: dict[str, pd.DataFrame], pat
         "",
         "What we found (exploratory)",
         *[f"• {v}" for k, v in facts.items() if k.startswith("h1_")],
-        f"• {facts['retest']}",
         "",
         "What failed",
         *[f"• {v}" for k, v in facts.items() if k.startswith("invalid_")],
-        "• Likely cause: 500-token budget spent on hidden reasoning (hypothesis H4)",
+        f"• {facts['retest']}",
+        f"• {facts['context']}",
+        "• Untested hypothesis (H4): hidden reasoning used up the 500-token budget",
     ]
     fig.text(0.03, 0.80, "\n".join(lines), fontsize=13, va="top", linespacing=1.5)
     ax = fig.add_axes((0.55, 0.12, 0.42, 0.68))
@@ -514,14 +528,16 @@ def plot_poster(
         ),
         (
             "Findings (exploratory)",
-            [v for k, v in facts.items() if k.startswith("h1_")] + [facts["retest"]],
+            [v for k, v in facts.items() if k.startswith("h1_")],
         ),
         (
             "Negative results",
             [v for k, v in facts.items() if k.startswith("invalid_")]
             + [
                 "Gemini/GLM/DeepSeek-Speciale: empty or cut-off text",
-                "R3 stopped after 5 of 9 models",
+                facts["r3_partial"],
+                facts["retest"],
+                facts["context"],
             ],
         ),
     ]
