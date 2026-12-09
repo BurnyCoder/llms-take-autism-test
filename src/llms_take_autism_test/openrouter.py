@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from llms_take_autism_test.config import (
+    DEFAULT_MAX_TOKENS,
     DEFAULT_MODEL_SET,
     EXACT_FRONTIER_9_MODELS,
     MODEL_SET_CHOICES,
@@ -162,13 +164,36 @@ def _resolved_exact_model(spec: ExactModelSpec, entry: dict[str, Any]) -> Resolv
     )
 
 
+@dataclass(slots=True)
+class CompletionResult:
+    """Visible text plus the provider metadata needed to diagnose truncation.
+
+    OpenRouter counts reasoning tokens against `max_tokens`, so an empty or cut-off `content`
+    with `finish_reason == "length"` means the budget ran out
+    (https://openrouter.ai/docs/use-cases/reasoning-tokens).
+    """
+
+    content: str
+    finish_reason: str | None = None
+    usage: dict[str, Any] = field(default_factory=dict)
+
+    def metadata(self) -> dict[str, Any]:
+        return {"finish_reason": self.finish_reason, "usage": self.usage}
+
+
+def max_tokens_from_env() -> int:
+    return int(os.environ.get("OPENROUTER_MAX_TOKENS", DEFAULT_MAX_TOKENS))
+
+
 @retry(
     reraise=True,
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=1, max=8),
     retry=retry_if_exception_type(httpx.HTTPError),
 )
-def chat_completion(api_key: str, model_id: str, messages: list[dict[str, str]]) -> str:
+def chat_completion(
+    api_key: str, model_id: str, messages: list[dict[str, str]]
+) -> CompletionResult:
     response = httpx.post(
         f"{OPENROUTER_BASE_URL}/chat/completions",
         timeout=120.0,
@@ -181,12 +206,21 @@ def chat_completion(api_key: str, model_id: str, messages: list[dict[str, str]])
             "model": model_id,
             "messages": messages,
             "temperature": 0,
-            "max_tokens": 500,
+            "max_tokens": max_tokens_from_env(),
         },
     )
     response.raise_for_status()
     payload = response.json()
-    content = payload["choices"][0]["message"].get("content")
+    choice = payload["choices"][0]
+    return CompletionResult(
+        content=_message_text(choice["message"].get("content")),
+        finish_reason=choice.get("finish_reason"),
+        usage=payload.get("usage") or {},
+    )
+
+
+def _message_text(content: object) -> str:
+    """OpenAI-style content is a string, null, or a list of typed parts."""
     if content is None:
         return ""
     if isinstance(content, str):
