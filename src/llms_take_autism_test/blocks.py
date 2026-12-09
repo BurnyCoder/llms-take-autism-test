@@ -27,6 +27,13 @@ SHORT = {SELF: "self", ROLE: "human"}
 def build_blocks(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> dict[str, str]:
     return {
         "highlights": highlights(tables),
+        "eval-summary": eval_summary(tables),
+        "data-quality": data_quality(tables),
+        "models-table": models_table(runs),
+        **{
+            f"run-scores-{run_id}": run_scores(tables["scores_by_model_condition"], run_id)
+            for run_id in sorted(tables["scores_by_model_condition"]["run_id"].unique())
+        },
         "run-overview": run_overview(tables["run_overview"]),
         "scores-side-by-side": scores_side_by_side(tables["scores_by_model_condition"]),
         "full-aq-totals": full_aq_totals(tables["scores_by_model_condition_instrument"]),
@@ -82,7 +89,7 @@ def run_overview(overview: pd.DataFrame) -> str:
         "Date (UTC)",
         "Items",
         "Status",
-        "Models answered",
+        "Models queried",
         "Never reached",
         "Unparsable item answers",
     ]
@@ -383,6 +390,171 @@ def failure_examples() -> str:
             f"```text\n{shown.rstrip()}\n```"
         )
     return "\n\n".join(parts)
+
+
+def eval_summary(tables: dict[str, pd.DataFrame]) -> str:
+    """One view of method, baselines, human references, controls and ablations."""
+    scores = tables["scores_by_model_condition"]
+    reportable = scores.loc[scores["reportable"].astype(bool)]
+    base = tables["baselines"]
+    runs = sorted(scores["run_id"].unique())
+    rows = []
+    for condition, label in ((SELF, "AI self-report"), (ROLE, "Typical-human roleplay")):
+        cells = {}
+        for run_id in runs:
+            values = reportable.loc[
+                (reportable["run_id"] == run_id) & (reportable["condition"] == condition),
+                "valid_normalized_score",
+            ]
+            cells[run_id] = (
+                f"**{values.median():.2f}** [{values.min():.2f}–{values.max():.2f}], "
+                f"{len(values)} models"
+            )
+        rows.append({"Kind": "Method (prompt condition)", "Row": label, **cells})
+    primary = base.loc[base["scope"].str.contains("primary")]
+    for name in primary["baseline"].unique():
+        if name.startswith(("Floor", "Ceiling")):
+            continue
+        cells = {}
+        for r in primary.loc[primary["baseline"] == name].itertuples():
+            width = r.interval_high > r.interval_low
+            interval = f" [{r.interval_low:.2f}–{r.interval_high:.2f}]" if width else ""
+            cells[r.run_id] = f"{r.expected_score:.2f}{interval}"
+        rows.append({"Kind": "Response-free baseline", "Row": name, **cells})
+    humans = base.loc[base["baseline"].str.startswith("Human") & (base["scope"] == "R3 aq_adult")]
+    for r in humans.itertuples():
+        width = r.interval_high > r.interval_low
+        interval = f" [{r.interval_low:.2f}–{r.interval_high:.2f}]" if width else ""
+        rows.append(
+            {
+                "Kind": "Human reference (adult AQ only)",
+                "Row": r.baseline.removeprefix("Human: "),
+                **{run_id: "–" for run_id in runs[:-1]},
+                runs[-1]: f"{r.expected_score:.2f}{interval}",
+            }
+        )
+    frame = pd.DataFrame(rows).fillna("–")
+    frame.columns = ["Kind", "Row", *[f"{run_id} score" for run_id in runs]]
+    retest = tables["test_retest"].set_index("group").loc["pooled"]
+    context_all = tables["context_ablation"]
+    matched_models = int(
+        (
+            (context_all["comparison"] == "R1 vs R2 (same models)")
+            & (context_all["group"] != "pooled")
+        ).sum()
+    )
+    context = context_all.query("group == 'pooled'").set_index("comparison")
+    agreement = [
+        ("Control: test-retest, all models", "R1 vs R2 (same prompts and settings)", retest),
+        (
+            "Control: test-retest, matched models",
+            f"R1 vs R2, only the {matched_models} models with R3 answers",
+            context.loc["R1 vs R2 (same models)"],
+        ),
+        (
+            "Ablation: request context",
+            "R1 (5-item request) vs R3 (10/25-item request)",
+            context.loc["R1 vs R3"],
+        ),
+        ("Ablation: request context", "R2 (5-item request) vs R3", context.loc["R2 vs R3"]),
+        (
+            "Ablation: request context, same run",
+            "R3 AQ-10 request vs the same items in R3 adult chunks",
+            context.loc["R3 AQ-10 vs R3 adult (same run)"],
+        ),
+    ]
+    agree = pd.DataFrame(
+        [
+            {
+                "Kind": kind,
+                "Comparison": what,
+                "Items": int(r.items_compared),
+                "Identical answer [95% CI]": (
+                    f"**{r.answer_agreement:.2f}** [{r.ci_low:.2f}, {r.ci_high:.2f}]"
+                ),
+                "Same point": f"{r.point_agreement:.2f}",
+                "κ": f"{r.kappa_answer:.2f}",
+            }
+            for kind, what, r in agreement
+        ]
+    )
+    return (
+        "Scores on each run's primary item set (R1/R2: 10 sampled items; R3: 50 adult items). "
+        "Method rows: median valid-only score over models with a reportable cell, "
+        "[min–max]. Baseline rows: expected score [Binomial 95% interval]. Human rows: "
+        "published mean / 50 [± 2 SD] or cutoff / 50.\n\n"
+        + markdown_table(frame)
+        + "\n\nAnswer-agreement controls and ablations (pooled over models):\n\n"
+        + markdown_table(agree)
+        + '\n\nNot run yet (preregistered): positive-control persona "an autistic adult" '
+        '(R5), placebo persona "a left-handed adult" (R5b), option-order and item-order '
+        "permutations (R6); run matrix in `reports/planned-runs.md`."
+    )
+
+
+def models_table(runs: dict[str, dict]) -> str:
+    """Every model ever requested, its exact OpenRouter id per run, and its R3 status."""
+    rows: dict[str, dict[str, str]] = {}
+    for run in runs.values():
+        manifest = run["manifest"]
+        not_run = set(manifest.get("not_run_models", []))
+        for model in manifest["resolved_models"]:
+            model_id = model.get("resolved_id") or model.get("preferred_id")
+            row = rows.setdefault(model["label"], {"Model": model["label"]})
+            row["Vendor"] = model["vendor"] if "vendor" in model else model_id.split("/")[0]
+            status = " (not run)" if model_id in not_run else ""
+            row[run["run_id"]] = f"`{model_id}`{status}"
+            if model.get("context_length"):
+                row["Context window (tokens, OpenRouter catalog)"] = f"{model['context_length']:,}"
+    frame = pd.DataFrame(sorted(rows.values(), key=lambda row: row["Model"])).fillna("–")
+    run_ids = sorted(run["run_id"] for run in runs.values())
+    columns = ["Model", "Vendor", *run_ids, "Context window (tokens, OpenRouter catalog)"]
+    return markdown_table(frame[[column for column in columns if column in frame]])
+
+
+def run_scores(scores: pd.DataFrame, run_id: str) -> str:
+    """One run's cells: coverage, valid-only score with Wilson CI, legacy score, agree share."""
+    cells = scores.loc[scores["run_id"] == run_id].sort_values(["model_label", "condition"])
+    frame = pd.DataFrame(
+        {
+            "Model": cells["model_label"],
+            "Condition": cells["condition"].map(SHORT),
+            "Parsed / asked": cells["valid_items"].astype(int).astype(str)
+            + " / "
+            + cells["item_count"].astype(int).astype(str),
+            "Valid-only score [95% CI]": [_cell(row) for _, row in cells.iterrows()],
+            "Legacy score (invalid = 0)": cells["combined_normalized_score"].map("{:.2f}".format),
+            "Agree answers": cells["agree_answers"].astype(int).astype(str),
+        }
+    )
+    return markdown_table(frame)
+
+
+def data_quality(tables: dict[str, pd.DataFrame]) -> str:
+    """Per run: which models lost answers, and what the failed raw files looked like."""
+    scores = tables["scores_by_model_condition"]
+    failures = tables["output_failures"]
+    lines = []
+    for run_id, cells in scores.groupby("run_id"):
+        lost = cells.loc[cells["invalid_items"] > 0, "model_label"].unique()
+        for model, model_cells in cells.loc[cells["model_label"].isin(lost)].groupby("model_label"):
+            detail = ", ".join(
+                f"{SHORT[c.condition]} {int(c.valid_items)}/{int(c.item_count)} parsed"
+                for c in model_cells.itertuples()
+            )
+            kinds = failures.loc[
+                (failures["run_id"] == run_id)
+                & (failures["model_label"] == model)
+                & (failures["kind"] != "parsed")
+            ]["kind"].value_counts()
+            kind_text = ", ".join(f"{n} {kind}" for kind, n in kinds.items())
+            invalid = int(model_cells["invalid_items"].sum())
+            total = int(model_cells["item_count"].sum())
+            lines.append(
+                f"- {run_id} {model}: {invalid} of {total} primary item answers invalid "
+                f"({detail}); failed requests (all instruments): {kind_text}."
+            )
+    return "\n".join(lines)
 
 
 def highlights(tables: dict[str, pd.DataFrame]) -> str:

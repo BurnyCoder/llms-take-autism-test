@@ -82,8 +82,8 @@ def reproduce(build_pdf: bool = True) -> None:
     generated = blocks.build_blocks(runs, tables)
     for path in _block_files():
         unknown = update_file(path, generated)
-        if unknown:
-            LOGGER.warning("%s has unknown generated blocks: %s", path.name, unknown)
+        if unknown:  # a typo or removed block would otherwise keep stale numbers forever
+            raise RuntimeError(f"{path} has unknown generated blocks: {unknown}")
     paper_inputs.write_all(runs, tables)
     if build_pdf:
         pdf = compile_paper()
