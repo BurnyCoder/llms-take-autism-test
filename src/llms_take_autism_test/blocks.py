@@ -397,7 +397,7 @@ def highlights(tables: dict[str, pd.DataFrame]) -> str:
             f"difference {r.median_difference:.2f}; exact sign test p = {_p(r.sign_test_p)})."
             for run_id, r in signs.iterrows()
         ],
-        f"- On the full 60-item run (R3), every per-model difference is large: McNemar Holm "
+        f"- On the full 50-item adult AQ (R3), every per-model difference is large: McNemar Holm "
         f"p {', '.join(_p(p) for p in r3_pairs['mcnemar_p_holm'])} for "
         f"{', '.join(r3_pairs['model_label'])}.",
         f"- Full 50-item adult AQ totals (R3): self-report {self_totals}; typical-human roleplay "

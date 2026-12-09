@@ -101,7 +101,7 @@ def _score_axis(
                     zorder=5,
                     bbox={"facecolor": "white", "edgecolor": "none", "pad": 1},
                 )
-    combined = baselines.loc[baselines["scope"].str.contains(" all ")]
+    combined = baselines.loc[baselines["scope"].str.contains(" primary ")]
     agree = combined.loc[combined["baseline"].str.startswith("All-agree"), "expected_score"]
     ax.axhline(0.5, color="black", linestyle=":", linewidth=1, zorder=1)
     if len(agree):

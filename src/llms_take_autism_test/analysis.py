@@ -9,7 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from llms_take_autism_test.benchmark import item_ids_from_manifest, validate_run_selection
-from llms_take_autism_test.config import MIN_REPORTABLE_COVERAGE, RUNS_DIR
+from llms_take_autism_test.config import AQ_ADULT_INSTRUMENT, MIN_REPORTABLE_COVERAGE, RUNS_DIR
 from llms_take_autism_test.utils import read_json, read_jsonl
 
 MODEL_KEYS = ["model_label", "model_family"]
@@ -37,6 +37,19 @@ def summarize_scores(df: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     return summary.sort_values(keys).reset_index(drop=True)
 
 
+def primary_items(df: pd.DataFrame, question_scope: str) -> pd.DataFrame:
+    """Item rows of the primary analysis unit (preregistration v2, section 2).
+
+    Full-scope runs ask the AQ-10 and the adult AQ, and all 10 AQ-10 items are verbatim adult
+    items, so pooling them would count those items twice: the primary unit is the 50 adult items
+    and the AQ-10 is analysed separately. Sampled runs keep both instruments, whose sampled items
+    do not overlap.
+    """
+    if question_scope == "full":
+        return df.loc[df["instrument"] == AQ_ADULT_INSTRUMENT]
+    return df
+
+
 def analyze_run(
     run_label: str,
     expected_question_scope: str | None = None,
@@ -55,9 +68,15 @@ def analyze_run(
         df["chunk_key"] = "all"  # pilot-era runs sent each instrument as one chunk
 
     question_scope = manifest.get("question_scope", "sampled")
-    total_item_count = sum(len(ids) for ids in item_ids_from_manifest(manifest).values())
+    ids = item_ids_from_manifest(manifest)
+    total_item_count = (
+        len(ids[AQ_ADULT_INSTRUMENT])
+        if question_scope == "full"
+        else sum(len(item_ids) for item_ids in ids.values())
+    )
 
-    summary = summarize_scores(df, [*MODEL_KEYS, "condition"])
+    primary = primary_items(df, question_scope)
+    summary = summarize_scores(primary, [*MODEL_KEYS, "condition"])
     pivot = _condition_pivot(summary)
     model_instrument_summary = summarize_scores(df, [*MODEL_KEYS, "condition", "instrument"])
     chunk_summary = summarize_scores(df, [*MODEL_KEYS, "condition", "instrument", "chunk_key"])
@@ -81,6 +100,7 @@ def analyze_run(
 
     return {
         "responses": df,
+        "primary_responses": primary,
         "by_model_condition": summary,
         "by_model": pivot,
         "by_model_condition_instrument": model_instrument_summary,

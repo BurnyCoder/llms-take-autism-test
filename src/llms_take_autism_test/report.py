@@ -22,6 +22,7 @@ from llms_take_autism_test import blocks, figures, paper_inputs
 from llms_take_autism_test.analysis import analyze_run
 from llms_take_autism_test.baselines import human_norm_rows, item_keys, response_free_baselines
 from llms_take_autism_test.config import (
+    AQ_ADULT_INSTRUMENT,
     INSTRUMENT_ITEM_COUNTS,
     LOGS_DIR,
     RESULTS_DIR,
@@ -132,7 +133,7 @@ def build_tables(runs: dict[str, dict]) -> dict[str, pd.DataFrame]:
     }
     contrasts, signs, randoms = [], [], []
     for run, tag in _pairs(runs, tagged):
-        contrast, sign = condition_contrast(run["responses"], run["by_model_condition"])
+        contrast, sign = condition_contrast(run["primary_responses"], run["by_model_condition"])
         contrasts.append(contrast.assign(**tag))
         signs.append({**tag, **sign})
         randoms.append(random_responder_tests(run["by_model_condition"]).assign(**tag))
@@ -171,18 +172,19 @@ def _with_totals(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def _baselines(run: dict) -> pd.DataFrame:
-    keys = item_keys(run["responses"])
     scope = run["manifest"].get("question_scope", "sampled")
-    frames = [response_free_baselines(keys, f"{run['run_id']} all {len(keys)} items")]
-    counts = keys.groupby("instrument").size().to_dict()
+    primary = item_keys(run["primary_responses"])
+    frames = [response_free_baselines(primary, f"{run['run_id']} primary {len(primary)} items")]
     if scope == "full":
-        frames += [
+        keys = item_keys(run["responses"])
+        frames += [  # the adult AQ is the primary item set already; add the AQ-10 separately
             response_free_baselines(group, f"{run['run_id']} {instrument}")
             for instrument, group in keys.groupby("instrument")
+            if instrument != AQ_ADULT_INSTRUMENT
         ]
-        norms = human_norm_rows(counts)
+        norms = human_norm_rows(keys.groupby("instrument").size().to_dict())
         if not norms.empty:
-            frames.append(norms.assign(scope=run["run_id"] + " " + norms["instrument"]))
+            frames.append(norms.assign(scope=run["run_id"] + " " + norms["scope"]))
     return pd.concat(frames).assign(run_id=run["run_id"])
 
 

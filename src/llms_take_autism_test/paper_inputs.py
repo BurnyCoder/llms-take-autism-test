@@ -74,7 +74,8 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
     values["RandomSignificant"] = str(int((randoms["binomial_p_holm"] < 0.05).sum()))
     baselines = tables["baselines"]
     agree = baselines.loc[
-        (baselines["scope"] == "R3 aq_adult") & baselines["baseline"].str.startswith("All-agree")
+        baselines["scope"].str.startswith("R3 primary")
+        & baselines["baseline"].str.startswith("All-agree")
     ]
     values["AdultAllAgree"] = f"{float(agree['expected_score'].iloc[0]):.2f}"
     values["AdultItems"] = str(INSTRUMENT_ITEM_COUNTS["aq_adult"])
