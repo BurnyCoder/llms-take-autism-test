@@ -9,8 +9,8 @@ CACHE_DIR = ROOT_DIR / ".cache"
 RAW_SOURCE_DIR = CACHE_DIR / "sources" / "raw"
 EXTRACTED_SOURCE_DIR = CACHE_DIR / "sources" / "extracted"
 PARSED_SOURCE_DIR = CACHE_DIR / "sources" / "parsed"
-ARTIFACTS_DIR = ROOT_DIR / "artifacts"
-RUNS_DIR = ARTIFACTS_DIR / "runs"
+RESULTS_DIR = ROOT_DIR / "results"
+RUNS_DIR = RESULTS_DIR / "runs"
 PAPER_DIR = ROOT_DIR / "paper"
 PAPER_GENERATED_DIR = PAPER_DIR / "generated"
 LOGS_DIR = ROOT_DIR / "logs"
@@ -226,3 +226,11 @@ EXACT_FRONTIER_9_MODELS = [
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_REFERER = "https://github.com/BurnyCoder/llms-take-autism-test"
 OPENROUTER_TITLE = "llms-take-autism-test"
+
+# Published human AQ reference values used as external baselines (reports/literature-review.md).
+# Each entry: instrument, group, statistic, value, sd, max_score, source, url. Applied only to runs
+# that asked the full instrument (max_score items).
+HUMAN_NORMS: list[dict[str, object]] = []
+
+# Runs analysed by `reproduce`, with the IDs used in reports/planned-runs.md.
+RUN_IDS = {"pilot": "R1", "pilot-rerun": "R2", "full-exact9": "R3"}
