@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import Iterable
 from pathlib import Path
@@ -27,6 +28,7 @@ from llms_take_autism_test.config import (
 from llms_take_autism_test.openrouter import (
     chat_completion,
     fetch_model_catalog,
+    request_settings,
     requested_model_ids,
     require_api_key,
     resolve_models,
@@ -113,6 +115,8 @@ def run_benchmark(
     api_key = require_api_key()
     responses = []
     ensure_dir(run_dir / "raw")
+    settings = {**request_settings(), "prompt_sha256": prompt_fingerprint()}
+    check_resume_settings(run_dir, settings)
     run_manifest = {
         "run_label": run_label,
         "created_at": utc_now_iso(),
@@ -126,6 +130,9 @@ def run_benchmark(
         "available_model_count": len(available_models),
         "unavailable_models": unavailable_models,
         "resolved_models": [model.to_record() for model in resolved_models],
+        # Temperature, max_tokens, seed, provider pins and a hash of the prompt text: a resume
+        # with different settings is refused (check_resume_settings), so one run never mixes them.
+        "request_settings": settings,
         # Ties the run to the exact preregistration text it was run under (prereg v2, section 0).
         "preregistration_sha256": file_sha256(ROOT_DIR / "reports" / "preregistration.md"),
     }
@@ -203,6 +210,8 @@ def parse_completion_table(
         answer = VALID_ANSWERS.get(right.lower())
         if answer is None:
             raise ValueError(f"Unexpected answer option: {right}")
+        if item_id in answers:
+            raise ValueError(f"Duplicate item id {item_id}")
         answers[item_id] = answer
 
     if set(answers) != expected_ids:
@@ -288,7 +297,8 @@ def rescore_from_raw(
                             condition=condition,
                             instrument=instrument,
                         )
-                    found_any_raw = found_any_raw or raw_path.exists()
+                    reached = raw_path.exists() or error_path(raw_path).exists()
+                    found_any_raw = found_any_raw or reached
                     raw_response = raw_path.read_text(encoding="utf-8") if raw_path.exists() else ""
                     items = materialize_chunk_items(selected_items[instrument], chunk_spec)
                     try:
@@ -382,9 +392,58 @@ def _run_chunk(
         instrument=instrument,
         items=items,
     )
+    attempt_texts = metadata.pop("attempt_texts", [])
+    if metadata.get("api_error"):
+        # No raw file: the chunk was never answered, so a resume retries it, and rescoring
+        # can tell an API failure from an empty or unparsable model answer.
+        write_json(error_path(raw_path), {"model_id": model_id, "error": metadata["api_error"]})
+        return rows
+    error_path(raw_path).unlink(missing_ok=True)
     raw_path.write_text(raw_response, encoding="utf-8")
+    if len(attempt_texts) > 1:  # a format retry happened; the first attempt is primary data
+        first_attempt_path(raw_path).write_text(attempt_texts[0], encoding="utf-8")
     write_json(raw_path.with_suffix(".meta.json"), {"model_id": model_id, **metadata})
     return rows
+
+
+def error_path(raw_path: Path) -> Path:
+    """Sentinel written instead of a raw file when the API call itself failed."""
+    return raw_path.with_suffix(".error.json")
+
+
+def first_attempt_path(raw_path: Path) -> Path:
+    """Text of the first attempt when a format retry replaced it (prereg v2, section 2)."""
+    return raw_path.with_suffix(".attempt1.txt")
+
+
+def check_resume_settings(run_dir: Path, settings: dict[str, object]) -> None:
+    """Refuse to add requests to an existing run whose request settings differ.
+
+    Resuming reuses every saved completion that parses and re-asks only the rest, so a changed
+    max_tokens or prompt would silently mix two designs inside one run (e.g. confound H4).
+    """
+    manifest_path = run_dir / "run_manifest.json"
+    if not manifest_path.exists():
+        return
+    previous = read_json(manifest_path).get("request_settings")
+    if previous != settings:
+        raise RuntimeError(
+            f"{run_dir.name}: request settings differ from the saved run "
+            f"({previous} != {settings}); use a new run label instead of resuming"
+        )
+
+
+def prompt_fingerprint() -> str:
+    """SHA-256 of the rendered prompts (both conditions, first try and retry) on a fixed item."""
+    probe = [QuestionnaireItem(AQ10_INSTRUMENT, 1, "probe item", "agree")]
+    rendered = "\n".join(
+        _render(
+            build_messages(condition=c, instrument=AQ10_INSTRUMENT, items=probe, invalid_retry=r)
+        )
+        for c in CONDITION_LABELS
+        for r in (False, True)
+    )
+    return hashlib.sha256(rendered.encode("utf-8")).hexdigest()
 
 
 def _run_single_completion(
@@ -396,6 +455,7 @@ def _run_single_completion(
 ) -> tuple[str, list[dict[str, object]], dict[str, object]]:
     """One request plus one format-correction retry; returns raw text, rows and API metadata."""
     attempts: list[dict[str, object]] = []
+    attempt_texts: list[str] = []
     raw_response = ""
     for invalid_retry in (False, True):
         messages = build_messages(
@@ -404,12 +464,14 @@ def _run_single_completion(
         LOGGER.info("PROMPT %s | attempt %d\n%s", model_id, len(attempts) + 1, _render(messages))
         try:
             result = chat_completion(api_key=api_key, model_id=model_id, messages=messages)
-        except Exception as exc:
+        except Exception as exc:  # any transport/HTTP failure after tenacity's retries
             LOGGER.warning("API error for %s: %r", model_id, exc)
             attempts.append({"error": repr(exc)})
             note = f"API error: {exc.__class__.__name__}"
-            return "", _invalid_rows(items, note=note), {"attempts": attempts}
+            metadata = {"attempts": attempts, "api_error": repr(exc)}
+            return "", _invalid_rows(items, note=note), metadata
         raw_response = result.content
+        attempt_texts.append(raw_response)
         attempts.append(result.metadata())
         LOGGER.info(
             "OUTPUT %s | finish_reason=%s | usage=%s\n%s",
@@ -424,12 +486,14 @@ def _run_single_completion(
                 parse_completion_table(raw_response, items),
                 {
                     "attempts": attempts,
+                    "attempt_texts": attempt_texts,
                     **result.metadata(),
                 },
             )
         except ValueError as exc:
             LOGGER.warning("Unparsable output from %s: %s", model_id, exc)
-    return raw_response, _invalid_rows(items), {"attempts": attempts, **attempts[-1]}
+    metadata = {"attempts": attempts, "attempt_texts": attempt_texts, **attempts[-1]}
+    return raw_response, _invalid_rows(items), metadata
 
 
 def _render(messages: list[dict[str, str]]) -> str:

@@ -1,3 +1,7 @@
+import re
+
+import pytest
+
 from llms_take_autism_test.sources import parse_adult_aq_text, parse_aq10_text
 
 AQ10_SAMPLE = """
@@ -102,3 +106,32 @@ def test_adult_agree_key_matches_published_key() -> None:
         46,
     }
     assert AQ_ADULT_AGREE_ITEMS == published_agree
+
+
+def test_downloaded_sources_must_match_pinned_sha256(tmp_path) -> None:
+    from llms_take_autism_test.sources import verify_source
+
+    path = tmp_path / "AQ10.pdf"
+    path.write_bytes(b"changed upstream")
+
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        verify_source(path, expected_sha256="0" * 64)
+
+
+def test_aq10_items_are_verbatim_adult_items_with_the_same_key() -> None:
+    # Justifies using only the 50 adult items as the primary unit in full-scope runs.
+    from llms_take_autism_test.config import AQ10_ADULT_ITEM_MAP, PARSED_SOURCE_DIR
+    from llms_take_autism_test.sources import load_question_banks
+
+    if not (PARSED_SOURCE_DIR / "aq10.json").exists():
+        pytest.skip("parsed ARC sources not cached; run `llms-take-autism-test prepare`")
+    banks = load_question_banks()
+    adult = {item.item_id: item for item in banks["aq_adult"]}
+
+    def words(text: str) -> list[str]:  # punctuation differs slightly (item 8: "plant, etc.).")
+        return re.findall(r"[a-z0-9']+", text.lower().replace("’", "'"))
+
+    for item in banks["aq10"]:
+        twin = adult[AQ10_ADULT_ITEM_MAP[item.item_id]]
+        assert words(item.text) == words(twin.text)
+        assert item.keyed_response == twin.keyed_response

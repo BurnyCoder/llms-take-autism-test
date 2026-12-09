@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import subprocess
@@ -18,6 +19,7 @@ from llms_take_autism_test.config import (
     EXTRACTED_SOURCE_DIR,
     PARSED_SOURCE_DIR,
     RAW_SOURCE_DIR,
+    SOURCE_SHA256,
 )
 from llms_take_autism_test.types import QuestionnaireItem
 from llms_take_autism_test.utils import ensure_dir, normalize_whitespace, read_json, write_json
@@ -34,14 +36,24 @@ def download_sources(force: bool = False) -> dict[str, Path]:
 
     with httpx.Client(timeout=60.0, follow_redirects=True) as client:
         for instrument, (url, destination) in targets.items():
-            if destination.exists() and not force:
-                continue
-            LOGGER.info("Downloading %s source from %s", instrument, url)
-            response = client.get(url)
-            response.raise_for_status()
-            destination.write_bytes(response.content)
+            if not destination.exists() or force:
+                LOGGER.info("Downloading %s source from %s", instrument, url)
+                response = client.get(url)
+                response.raise_for_status()
+                destination.write_bytes(response.content)
+            verify_source(destination, SOURCE_SHA256[destination.name])
 
     return {instrument: destination for instrument, (_, destination) in targets.items()}
+
+
+def verify_source(path: Path, expected_sha256: str) -> None:
+    """Fail if a source file differs from the pinned version the item banks were built from."""
+    actual = hashlib.sha256(path.read_bytes()).hexdigest()
+    if actual != expected_sha256:
+        raise RuntimeError(
+            f"{path.name}: SHA-256 {actual} does not match the pinned {expected_sha256}; "
+            "the upstream ARC file changed, so item text or keys may differ"
+        )
 
 
 def _extract_pdf_text(pdf_path: Path) -> str:

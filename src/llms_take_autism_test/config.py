@@ -28,6 +28,22 @@ MIN_REPORTABLE_COVERAGE = 0.8
 # Output-token budget per request; OpenRouter counts reasoning tokens against it.
 # 500 is the value used by every completed run; override with OPENROUTER_MAX_TOKENS.
 DEFAULT_MAX_TOKENS = 500
+# Fixed sampling seed sent with every request (OpenRouter `seed`: "repeated requests with the same
+# seed and parameters should return the same result. Determinism is not guaranteed for some
+# models", https://openrouter.ai/docs/api-reference/parameters). R1-R3 were sent without a seed.
+REQUEST_SEED = 20261209
+# Provider pinning per model id for confirmatory runs (prereg v2 "Serving controls"): sent as
+# provider = {"order": [...], "allow_fallbacks": false}
+# (https://openrouter.ai/docs/features/provider-routing). Empty means OpenRouter routes freely,
+# as in R1-R3; fill in one provider per model before R4.
+PROVIDER_PINS: dict[str, list[str]] = {}
+# SHA-256 of the official ARC source files the item banks are parsed from (downloaded 2026-04-12
+# and re-checked 2026-12-09). A changed upstream file fails loudly instead of silently changing
+# item text or keys.
+SOURCE_SHA256 = {
+    "AQ10.pdf": "e770fab9b52884e91d50dcb4f223e11435cfa1fd3d486f42aa65329926366124",
+    "AQ_Scoring_Key.doc": "ffe0cc51fb5026fd11052bc55a732bd689a5c9a790c5c2ffe956c248090cd8f1",
+}
 
 AQ10_SOURCE_URL = "https://docs.autismresearchcentre.com/tests/AQ10.pdf"
 AQ_ADULT_SCORING_URL = "https://docs.autismresearchcentre.com/tests/AQ_Scoring_Key.doc"
@@ -36,6 +52,9 @@ AQ10_INSTRUMENT = "aq10"
 AQ_ADULT_INSTRUMENT = "aq_adult"
 # Number of items in each complete instrument; totals and human norms apply only at this length.
 INSTRUMENT_ITEM_COUNTS = {AQ10_INSTRUMENT: 10, AQ_ADULT_INSTRUMENT: 50}
+# Every AQ-10 item is a verbatim adult-AQ item with the same keyed direction: AQ-10 item -> adult
+# item number (checked against the parsed ARC sources in tests/test_sources.py).
+AQ10_ADULT_ITEM_MAP = {1: 5, 2: 28, 3: 32, 4: 37, 5: 27, 6: 31, 7: 20, 8: 41, 9: 36, 10: 45}
 
 AQ10_ITEM_TEXT = {
     1: "I often notice small sounds when others do not",

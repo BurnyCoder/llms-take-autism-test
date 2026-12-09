@@ -1,5 +1,8 @@
 import json
 
+import httpx
+import pytest
+
 from llms_take_autism_test.runner import _invalid_rows, parse_completion_table
 from llms_take_autism_test.types import QuestionnaireItem
 
@@ -213,3 +216,75 @@ def test_repair_treats_empty_raw_file_as_invalid_not_missing(tmp_path, monkeypat
     ]
     b_rows = [row for row in responses if row["model_family"] == "b"]
     assert len(b_rows) == 4 and not any(row["valid"] for row in b_rows)
+
+
+def test_parse_completion_table_rejects_duplicate_item_ids() -> None:
+    # A reply that answers item 1 twice contradicts itself; the last answer must not win.
+    raw = "1\tDefinitely Disagree\n1\tDefinitely Agree\n2\tSlightly Agree\nNOTE\tok\n"
+
+    with pytest.raises(ValueError, match="Duplicate"):
+        parse_completion_table(raw, _two_items())
+
+
+def test_api_error_writes_error_sentinel_not_an_empty_raw_file(tmp_path, monkeypatch) -> None:
+    # An API failure is not a model answer: no raw file (so a resume retries it), and an
+    # .error.json sentinel that rescoring reports separately from unparsable output.
+    from llms_take_autism_test import runner
+
+    raw_path = tmp_path / "m__ai-self-report__aq10__all.txt"
+
+    def _boom(**_: object) -> None:
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(runner, "chat_completion", _boom)
+    rows = runner._run_chunk(
+        api_key="k",
+        model_id="m/x",
+        condition="ai_self_report",
+        instrument="aq10",
+        items=_two_items(),
+        raw_path=raw_path,
+    )
+
+    assert not raw_path.exists()
+    error = json.loads(runner.error_path(raw_path).read_text(encoding="utf-8"))
+    assert "ConnectError" in error["error"]
+    assert {row["valid"] for row in rows} == {False}
+    assert rows[0]["note"].startswith("API error")
+
+
+def test_retry_keeps_the_first_attempt_text(tmp_path, monkeypatch) -> None:
+    # Preregistration v2 section 2: both attempts are saved; the first one is primary data.
+    from llms_take_autism_test import runner
+    from llms_take_autism_test.openrouter import CompletionResult
+
+    outputs = iter(["not tsv at all", "1\tSlightly Agree\n2\tSlightly Agree\nNOTE\tok\n"])
+    monkeypatch.setattr(
+        runner, "chat_completion", lambda **_: CompletionResult(content=next(outputs))
+    )
+    raw_path = tmp_path / "m__ai-self-report__aq10__all.txt"
+    runner._run_chunk(
+        api_key="k",
+        model_id="m/x",
+        condition="ai_self_report",
+        instrument="aq10",
+        items=_two_items(),
+        raw_path=raw_path,
+    )
+
+    assert runner.first_attempt_path(raw_path).read_text(encoding="utf-8") == "not tsv at all"
+    meta = json.loads(raw_path.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    assert len(meta["attempts"]) == 2
+
+
+def test_resume_refuses_different_request_settings(tmp_path) -> None:
+    from llms_take_autism_test import runner
+
+    (tmp_path / "run_manifest.json").write_text(
+        json.dumps({"request_settings": {"temperature": 0, "max_tokens": 500}}), encoding="utf-8"
+    )
+
+    with pytest.raises(RuntimeError, match="request settings"):
+        runner.check_resume_settings(tmp_path, {"temperature": 0, "max_tokens": 4096})
+    runner.check_resume_settings(tmp_path, {"temperature": 0, "max_tokens": 500})
+    runner.check_resume_settings(tmp_path / "fresh", {"temperature": 0, "max_tokens": 4096})
