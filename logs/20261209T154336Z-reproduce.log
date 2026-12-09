@@ -1,0 +1,25 @@
+2026-12-09 16:43:36,777 | INFO | Reproducing all tables, figures and generated text offline (no API calls)
+2026-12-09 16:43:37,069 | INFO | pilot: re-parse of 160 raw rows matches stored responses
+2026-12-09 16:43:37,708 | INFO | pilot-rerun: re-parse of 160 raw rows matches stored responses
+2026-12-09 16:43:38,281 | INFO | full-exact9: re-parse of 600 raw rows matches stored responses
+2026-12-09 16:43:40,275 | INFO | Wrote results/tables/scores_by_model_condition.csv (42 rows)
+2026-12-09 16:43:40,279 | INFO | Wrote results/tables/scores_by_model_condition_instrument.csv (84 rows)
+2026-12-09 16:43:40,281 | INFO | Wrote results/tables/baselines.csv (26 rows)
+2026-12-09 16:43:40,283 | INFO | Wrote results/tables/run_overview.csv (3 rows)
+2026-12-09 16:43:40,285 | INFO | Wrote results/tables/condition_contrast.csv (21 rows)
+2026-12-09 16:43:40,286 | INFO | Wrote results/tables/sign_tests.csv (3 rows)
+2026-12-09 16:43:40,289 | INFO | Wrote results/tables/random_responder_tests.csv (31 rows)
+2026-12-09 16:43:40,291 | INFO | Wrote results/tables/test_retest.csv (11 rows)
+2026-12-09 16:43:40,292 | INFO | Wrote results/tables/context_ablation.csv (16 rows)
+2026-12-09 16:43:40,293 | INFO | Wrote results/tables/output_failures.csv (94 rows)
+2026-12-09 16:43:50,323 | INFO | Figure results/figures/answers.gif
+2026-12-09 16:43:50,324 | INFO | Figure results/figures/architecture.png
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/architecture.svg
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/coverage.png
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/item_answers_full_aq.png
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/poster.png
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/scores_by_run.png
+2026-12-09 16:43:50,325 | INFO | Figure results/figures/self_vs_roleplay.png
+2026-12-09 16:43:50,326 | INFO | Figure results/figures/stability.png
+2026-12-09 16:43:50,326 | INFO | Figure results/figures/summary_card.png
+2026-12-09 16:43:50,734 | INFO | Reproduce finished

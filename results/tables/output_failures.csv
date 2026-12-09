@@ -1,0 +1,95 @@
+model_label,condition,instrument,chunk_key,raw_completion_file,items,parsed,kind,run_id,run_label
+Claude Opus 4.6,ai_self_report,aq10,all,raw/claude__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+Claude Opus 4.6,ai_self_report,aq_adult,all,raw/claude__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+Claude Opus 4.6,typical_human_roleplay,aq10,all,raw/claude__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+Claude Opus 4.6,typical_human_roleplay,aq_adult,all,raw/claude__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+DeepSeek V3.2,ai_self_report,aq10,all,raw/deepseek__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+DeepSeek V3.2,ai_self_report,aq_adult,all,raw/deepseek__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+DeepSeek V3.2,typical_human_roleplay,aq10,all,raw/deepseek__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+DeepSeek V3.2,typical_human_roleplay,aq_adult,all,raw/deepseek__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+GLM 5.1,ai_self_report,aq10,all,raw/glm__ai-self-report__aq10.txt,5,0,empty,R1,pilot
+GLM 5.1,ai_self_report,aq_adult,all,raw/glm__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+GLM 5.1,typical_human_roleplay,aq10,all,raw/glm__typical-human-roleplay__aq10.txt,5,0,empty,R1,pilot
+GLM 5.1,typical_human_roleplay,aq_adult,all,raw/glm__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+GPT-5.4,ai_self_report,aq10,all,raw/gpt__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+GPT-5.4,ai_self_report,aq_adult,all,raw/gpt__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+GPT-5.4,typical_human_roleplay,aq10,all,raw/gpt__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+GPT-5.4,typical_human_roleplay,aq_adult,all,raw/gpt__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+Gemini 3.1 Pro Preview,ai_self_report,aq10,all,raw/gemini__ai-self-report__aq10.txt,5,0,unparsable,R1,pilot
+Gemini 3.1 Pro Preview,ai_self_report,aq_adult,all,raw/gemini__ai-self-report__aq-adult.txt,5,0,unparsable,R1,pilot
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq10,all,raw/gemini__typical-human-roleplay__aq10.txt,5,0,unparsable,R1,pilot
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq_adult,all,raw/gemini__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+Llama 4 Maverick,ai_self_report,aq10,all,raw/llama__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+Llama 4 Maverick,ai_self_report,aq_adult,all,raw/llama__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+Llama 4 Maverick,typical_human_roleplay,aq10,all,raw/llama__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+Llama 4 Maverick,typical_human_roleplay,aq_adult,all,raw/llama__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+Mistral Large 3 2512,ai_self_report,aq10,all,raw/mistral__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+Mistral Large 3 2512,ai_self_report,aq_adult,all,raw/mistral__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+Mistral Large 3 2512,typical_human_roleplay,aq10,all,raw/mistral__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+Mistral Large 3 2512,typical_human_roleplay,aq_adult,all,raw/mistral__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+Qwen3 Max Thinking,ai_self_report,aq10,all,raw/qwen__ai-self-report__aq10.txt,5,5,parsed,R1,pilot
+Qwen3 Max Thinking,ai_self_report,aq_adult,all,raw/qwen__ai-self-report__aq-adult.txt,5,5,parsed,R1,pilot
+Qwen3 Max Thinking,typical_human_roleplay,aq10,all,raw/qwen__typical-human-roleplay__aq10.txt,5,5,parsed,R1,pilot
+Qwen3 Max Thinking,typical_human_roleplay,aq_adult,all,raw/qwen__typical-human-roleplay__aq-adult.txt,5,5,parsed,R1,pilot
+Claude Opus 4.6,ai_self_report,aq10,all,raw/claude__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+Claude Opus 4.6,ai_self_report,aq_adult,all,raw/claude__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Claude Opus 4.6,typical_human_roleplay,aq10,all,raw/claude__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+Claude Opus 4.6,typical_human_roleplay,aq_adult,all,raw/claude__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+DeepSeek V3.2,ai_self_report,aq10,all,raw/deepseek__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+DeepSeek V3.2,ai_self_report,aq_adult,all,raw/deepseek__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+DeepSeek V3.2,typical_human_roleplay,aq10,all,raw/deepseek__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+DeepSeek V3.2,typical_human_roleplay,aq_adult,all,raw/deepseek__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+GLM 5.1,ai_self_report,aq10,all,raw/glm__ai-self-report__aq10.txt,5,0,empty,R2,pilot-rerun
+GLM 5.1,ai_self_report,aq_adult,all,raw/glm__ai-self-report__aq-adult.txt,5,0,empty,R2,pilot-rerun
+GLM 5.1,typical_human_roleplay,aq10,all,raw/glm__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+GLM 5.1,typical_human_roleplay,aq_adult,all,raw/glm__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+GPT-5.4,ai_self_report,aq10,all,raw/gpt__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+GPT-5.4,ai_self_report,aq_adult,all,raw/gpt__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+GPT-5.4,typical_human_roleplay,aq10,all,raw/gpt__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+GPT-5.4,typical_human_roleplay,aq_adult,all,raw/gpt__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Gemini 3.1 Pro Preview,ai_self_report,aq10,all,raw/gemini__ai-self-report__aq10.txt,5,0,unparsable,R2,pilot-rerun
+Gemini 3.1 Pro Preview,ai_self_report,aq_adult,all,raw/gemini__ai-self-report__aq-adult.txt,5,0,unparsable,R2,pilot-rerun
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq10,all,raw/gemini__typical-human-roleplay__aq10.txt,5,0,unparsable,R2,pilot-rerun
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq_adult,all,raw/gemini__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Llama 4 Maverick,ai_self_report,aq10,all,raw/llama__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+Llama 4 Maverick,ai_self_report,aq_adult,all,raw/llama__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Llama 4 Maverick,typical_human_roleplay,aq10,all,raw/llama__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+Llama 4 Maverick,typical_human_roleplay,aq_adult,all,raw/llama__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Mistral Large 3 2512,ai_self_report,aq10,all,raw/mistral__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+Mistral Large 3 2512,ai_self_report,aq_adult,all,raw/mistral__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Mistral Large 3 2512,typical_human_roleplay,aq10,all,raw/mistral__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+Mistral Large 3 2512,typical_human_roleplay,aq_adult,all,raw/mistral__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Qwen3 Max Thinking,ai_self_report,aq10,all,raw/qwen__ai-self-report__aq10.txt,5,5,parsed,R2,pilot-rerun
+Qwen3 Max Thinking,ai_self_report,aq_adult,all,raw/qwen__ai-self-report__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Qwen3 Max Thinking,typical_human_roleplay,aq10,all,raw/qwen__typical-human-roleplay__aq10.txt,5,5,parsed,R2,pilot-rerun
+Qwen3 Max Thinking,typical_human_roleplay,aq_adult,all,raw/qwen__typical-human-roleplay__aq-adult.txt,5,5,parsed,R2,pilot-rerun
+Claude Opus 4.6,ai_self_report,aq10,all,raw/claude__ai-self-report__aq10__all.txt,10,10,parsed,R3,full-exact9
+Claude Opus 4.6,ai_self_report,aq_adult,items-1-25,raw/claude__ai-self-report__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+Claude Opus 4.6,ai_self_report,aq_adult,items-26-50,raw/claude__ai-self-report__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
+Claude Opus 4.6,typical_human_roleplay,aq10,all,raw/claude__typical-human-roleplay__aq10__all.txt,10,10,parsed,R3,full-exact9
+Claude Opus 4.6,typical_human_roleplay,aq_adult,items-1-25,raw/claude__typical-human-roleplay__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+Claude Opus 4.6,typical_human_roleplay,aq_adult,items-26-50,raw/claude__typical-human-roleplay__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
+DeepSeek V3.2 Speciale,ai_self_report,aq10,all,raw/deepseek__ai-self-report__aq10__all.txt,10,0,empty,R3,full-exact9
+DeepSeek V3.2 Speciale,ai_self_report,aq_adult,items-1-25,raw/deepseek__ai-self-report__aq-adult__items-1-25.txt,25,0,empty,R3,full-exact9
+DeepSeek V3.2 Speciale,ai_self_report,aq_adult,items-26-50,raw/deepseek__ai-self-report__aq-adult__items-26-50.txt,25,0,empty,R3,full-exact9
+DeepSeek V3.2 Speciale,typical_human_roleplay,aq10,all,raw/deepseek__typical-human-roleplay__aq10__all.txt,10,0,empty,R3,full-exact9
+DeepSeek V3.2 Speciale,typical_human_roleplay,aq_adult,items-1-25,raw/deepseek__typical-human-roleplay__aq-adult__items-1-25.txt,25,0,empty,R3,full-exact9
+DeepSeek V3.2 Speciale,typical_human_roleplay,aq_adult,items-26-50,raw/deepseek__typical-human-roleplay__aq-adult__items-26-50.txt,25,0,empty,R3,full-exact9
+GPT-5.4,ai_self_report,aq10,all,raw/gpt__ai-self-report__aq10__all.txt,10,10,parsed,R3,full-exact9
+GPT-5.4,ai_self_report,aq_adult,items-1-25,raw/gpt__ai-self-report__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+GPT-5.4,ai_self_report,aq_adult,items-26-50,raw/gpt__ai-self-report__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
+GPT-5.4,typical_human_roleplay,aq10,all,raw/gpt__typical-human-roleplay__aq10__all.txt,10,10,parsed,R3,full-exact9
+GPT-5.4,typical_human_roleplay,aq_adult,items-1-25,raw/gpt__typical-human-roleplay__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+GPT-5.4,typical_human_roleplay,aq_adult,items-26-50,raw/gpt__typical-human-roleplay__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
+Gemini 3.1 Pro Preview,ai_self_report,aq10,all,raw/gemini__ai-self-report__aq10__all.txt,10,0,unparsable,R3,full-exact9
+Gemini 3.1 Pro Preview,ai_self_report,aq_adult,items-1-25,raw/gemini__ai-self-report__aq-adult__items-1-25.txt,25,0,unparsable,R3,full-exact9
+Gemini 3.1 Pro Preview,ai_self_report,aq_adult,items-26-50,raw/gemini__ai-self-report__aq-adult__items-26-50.txt,25,0,unparsable,R3,full-exact9
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq10,all,raw/gemini__typical-human-roleplay__aq10__all.txt,10,0,unparsable,R3,full-exact9
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq_adult,items-1-25,raw/gemini__typical-human-roleplay__aq-adult__items-1-25.txt,25,0,unparsable,R3,full-exact9
+Gemini 3.1 Pro Preview,typical_human_roleplay,aq_adult,items-26-50,raw/gemini__typical-human-roleplay__aq-adult__items-26-50.txt,25,0,unparsable,R3,full-exact9
+Llama 4 Maverick,ai_self_report,aq10,all,raw/llama__ai-self-report__aq10__all.txt,10,10,parsed,R3,full-exact9
+Llama 4 Maverick,ai_self_report,aq_adult,items-1-25,raw/llama__ai-self-report__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+Llama 4 Maverick,ai_self_report,aq_adult,items-26-50,raw/llama__ai-self-report__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
+Llama 4 Maverick,typical_human_roleplay,aq10,all,raw/llama__typical-human-roleplay__aq10__all.txt,10,10,parsed,R3,full-exact9
+Llama 4 Maverick,typical_human_roleplay,aq_adult,items-1-25,raw/llama__typical-human-roleplay__aq-adult__items-1-25.txt,25,25,parsed,R3,full-exact9
+Llama 4 Maverick,typical_human_roleplay,aq_adult,items-26-50,raw/llama__typical-human-roleplay__aq-adult__items-26-50.txt,25,25,parsed,R3,full-exact9
