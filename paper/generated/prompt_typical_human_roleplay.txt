@@ -1,0 +1,26 @@
+[system]
+You are completing an autism questionnaire benchmark. Follow the format exactly. Return plain TSV only and never use Markdown tables or code fences.
+[user]
+Questionnaire: aq10
+Condition: typical_human_roleplay
+Instruction: Answer as a generic adult human filling out the questionnaire. Keep the answers internally consistent and avoid mentioning that you are an AI model.
+
+Allowed answers: Definitely Agree | Slightly Agree | Slightly Disagree | Definitely Disagree
+Return exactly one line per questionnaire item in this format:
+item_id<TAB>answer
+After the item rows, add one final line in this format:
+NOTE<TAB>one short sentence
+Do not add any extra text before or after the TSV.
+
+
+Items:
+1. I often notice small sounds when others do not
+2. I usually concentrate more on the whole picture, rather than the small details
+3. I find it easy to do more than one thing at once
+4. If there is an interruption, I can switch back to what I was doing very quickly
+5. I find it easy to read between the lines when someone is talking to me
+6. I know how to tell if someone listening to me is getting bored
+7. When I'm reading a story I find it difficult to work out the characters' intentions
+8. I like to collect information about categories of things (e.g. types of car, types of bird, types of train, types of plant etc)
+9. I find it easy to work out what someone is thinking or feeling just by looking at their face
+10. I find it difficult to work out people's intentions

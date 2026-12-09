@@ -9,14 +9,42 @@ updates every number in the PDF. Tables use booktabs rules from pandas `DataFram
 from __future__ import annotations
 
 import pandas as pd
+from scipy.stats import binom
 
-from llms_take_autism_test.blocks import ROLE, SELF, SHORT, _p
-from llms_take_autism_test.config import INSTRUMENT_ITEM_COUNTS, ROOT_DIR
+from llms_take_autism_test.blocks import (
+    EXAMPLE_MODEL,
+    ROLE,
+    SELF,
+    SHORT,
+    _detectable_points,
+    _p,
+    output_example_frame,
+    prompt_text,
+)
+from llms_take_autism_test.config import (
+    AQ_ADULT_AGREE_ITEMS,
+    AQ_ADULT_FULL_CHUNK_SIZE,
+    CONDITION_LABELS,
+    DEFAULT_MAX_TOKENS,
+    HUMAN_NORMS,
+    INSTRUMENT_ITEM_COUNTS,
+    MIN_REPORTABLE_COVERAGE,
+    ROOT_DIR,
+    SAMPLE_SEED,
+    SAMPLE_SIZE,
+)
 from llms_take_autism_test.utils import ensure_dir
 
 GENERATED_DIR = ROOT_DIR / "paper" / "generated"
 # LaTeX command names may contain letters only, so run ids R1..R3 become Rone..Rthree.
 RUN_WORDS = {"R1": "Rone", "R2": "Rtwo", "R3": "Rthree"}
+# Macro stems for the comparisons in results/tables/context_ablation.csv.
+CONTEXT_WORDS = {
+    "R1 vs R3": "RoneRthree",
+    "R2 vs R3": "RtwoRthree",
+    "R1 vs R2 (same models)": "MatchedRetest",
+    "R3 AQ-10 vs R3 adult (same run)": "WithinRun",
+}
 
 
 def write_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> None:
@@ -28,7 +56,10 @@ def write_all(runs: dict[str, dict], tables: dict[str, pd.DataFrame]) -> None:
         "baselines_table.tex": baselines_table(tables["baselines"]),
         "tests_table.tex": tests_table(tables["sign_tests"], tables["condition_contrast"]),
         "stability_table.tex": stability_table(tables["test_retest"], tables["context_ablation"]),
+        "runs_table.tex": runs_table(tables["run_overview"]),
+        "output_example_table.tex": output_example_table(runs["full-exact9"]["responses"]),
     }
+    files |= {f"prompt_{condition}.txt": prompt_text(condition) for condition in CONDITION_LABELS}
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8")
 
@@ -60,10 +91,11 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
         "RetestHigh": f"{retest.ci_high:.3f}",
         "RetestKappa": f"{retest.kappa_answer:.2f}",
         "RetestPointAgree": f"{retest.point_agreement:.3f}",
+        "RetestKappaQuadratic": f"{retest.kappa_answer_quadratic:.2f}",
     }
     context = tables["context_ablation"].query("group == 'pooled'").set_index("comparison")
     for comparison, row in context.iterrows():
-        word = "".join(RUN_WORDS[part] for part in comparison.split(" vs "))
+        word = CONTEXT_WORDS[comparison]
         values[f"Context{word}Agree"] = f"{row.answer_agreement:.3f}"
         values[f"Context{word}N"] = str(row.items_compared)
     contrast = tables["condition_contrast"]
@@ -72,6 +104,21 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
     randoms = tables["random_responder_tests"].query("reportable")
     values["RandomCells"] = str(len(randoms))
     values["RandomSignificant"] = str(int((randoms["binomial_p_holm"] < 0.05).sum()))
+    values["AcquiescentCells"] = str(int((randoms["agree_p_holm"] < 0.05).sum()))
+    for run_id, cells in randoms.groupby("run_id"):
+        word = RUN_WORDS[run_id]
+        values[f"{word}RandomCells"] = str(len(cells))
+        values[f"{word}RandomSignificant"] = str(int((cells["binomial_p_holm"] < 0.05).sum()))
+    sampled = randoms.loc[randoms["run_id"] == "R1"]
+    detectable = _detectable_points(int(sampled["valid_items"].max()), len(sampled))
+    values["SampledDetectable"] = detectable.replace("≤", "$\\leq$").replace("≥", "$\\geq$")
+    failures = tables["output_failures"]
+    for run_id, cells in failures.groupby("run_id"):
+        word = RUN_WORDS[run_id]
+        kinds = cells["kind"].value_counts()
+        values[f"{word}Chunks"] = str(len(cells))
+        for kind in ("empty", "unparsable", "api_error"):
+            values[f"{word}{kind.title().replace('_', '')}Chunks"] = str(int(kinds.get(kind, 0)))
     baselines = tables["baselines"]
     agree = baselines.loc[
         baselines["scope"].str.startswith("R3 primary")
@@ -79,9 +126,146 @@ def numbers(tables: dict[str, pd.DataFrame]) -> str:
     ]
     values["AdultAllAgree"] = f"{float(agree['expected_score'].iloc[0]):.2f}"
     values["AdultItems"] = str(INSTRUMENT_ITEM_COUNTS["aq_adult"])
+    values |= {
+        "MaxTokens": str(DEFAULT_MAX_TOKENS),
+        "MinCoverage": f"{MIN_REPORTABLE_COVERAGE}",
+        "SampleSize": str(SAMPLE_SIZE),
+        "SampleSeed": str(SAMPLE_SEED),
+        "ChunkSize": str(AQ_ADULT_FULL_CHUNK_SIZE),
+        "AdultAgreeItems": str(len(AQ_ADULT_AGREE_ITEMS)),
+        "AqTenItems": str(INSTRUMENT_ITEM_COUNTS["aq10"]),
+        "SampledItems": str(2 * SAMPLE_SIZE),  # SAMPLE_SIZE items from each of the two instruments
+        "RunDate": str(tables["run_overview"]["created_at"].str.slice(0, 10).iloc[0]),
+    }
+    values |= _r3_facts(tables)
+    values |= _norm_facts(tables)
     lines = [f"\\newcommand{{\\{name}}}{{{value}}}" for name, value in values.items()]
     header = "% Generated by llms_take_autism_test.paper_inputs; do not edit."
     return "\n".join([header, *lines]) + "\n"
+
+
+def _join(items: list[str]) -> str:
+    return ", ".join(items) if items else "none"
+
+
+def _r3_facts(tables: dict[str, pd.DataFrame]) -> dict[str, str]:
+    """Text macros about R3: complete adult totals, unreportable models, chance-level cells."""
+    totals = tables["scores_by_model_condition_instrument"]
+    adult = totals.loc[
+        (totals["run_id"] == "R3")
+        & (totals["instrument"] == "aq_adult")
+        & totals["total_if_complete"].notna()
+    ]
+    facts = {
+        f"Rthree{name}Totals": _join(
+            [
+                f"{row.model_label} {int(row.total_if_complete)}"
+                for row in adult.loc[adult["condition"] == condition].itertuples()
+            ]
+        )
+        for name, condition in (("Self", SELF), ("Role", ROLE))
+    }
+    scores = tables["scores_by_model_condition"]
+    r3 = scores.loc[scores["run_id"] == "R3"]
+    facts["RthreeNotReportable"] = _join(
+        sorted(r3.loc[~r3["reportable"].astype(bool), "model_label"].unique())
+    )
+    overview = tables["run_overview"].set_index("run_id").loc["R3"]
+    facts["RthreeNotRun"] = str(overview["not_run_models"])
+    randoms = tables["random_responder_tests"]
+    chance = randoms.loc[
+        (randoms["run_id"] == "R3")
+        & randoms["reportable"].astype(bool)
+        & (randoms["binomial_p_holm"] >= 0.05)
+    ]
+    facts["RthreeChanceCells"] = _join(
+        [
+            f"{row.model_label} {SHORT[row.condition]} (Holm p = {_p(row.binomial_p_holm)})"
+            for row in chance.itertuples()
+        ]
+    )
+    retest = tables["test_retest"]
+    models = retest.loc[(retest["grouping"] == "model") & (retest["group"] != "pooled")]
+    lowest = models.loc[models["items_compared"] >= 10].nsmallest(1, "answer_agreement").iloc[0]
+    facts["RetestMinModel"] = f"{lowest['group']} ({lowest['answer_agreement']:.2f})"
+    contrast = tables["condition_contrast"]
+    small = contrast.loc[contrast["run_id"].isin(["R1", "R2"]) & contrast["both_reportable"]]
+    facts["PilotMinHolm"] = _p(small["mcnemar_p_holm"].min())
+    r3 = contrast.loc[(contrast["run_id"] == "R3") & contrast["both_reportable"]]
+    facts["RthreeDiscordant"] = _join(
+        [
+            f"{row.model_label} {row.only_self_scores + row.only_roleplay_scores}"
+            f"/{row.paired_items}"
+            for row in r3.itertuples()  # items whose point differs between the two conditions
+        ]
+    )
+    return facts
+
+
+def _norm_facts(tables: dict[str, pd.DataFrame]) -> dict[str, str]:
+    """Human reference values and the exploratory check of the preregistered H2 rule on R3."""
+    reference = next(n for n in HUMAN_NORMS if "H2 reference" in n["group"])
+    autistic = next(n for n in HUMAN_NORMS if n["group"].startswith("adults with Asperger"))
+    cutoff = next(
+        n for n in HUMAN_NORMS if n["instrument"] == "aq_adult" and n["statistic"] == "cutoff"
+    )
+    low = reference["value"] - 2 * reference["sd"]
+    high = reference["value"] + 2 * reference["sd"]
+    items = INSTRUMENT_ITEM_COUNTS["aq_adult"]
+    random_low, random_high = (int(v) for v in binom.interval(0.95, items, 0.5))
+    totals = tables["scores_by_model_condition_instrument"]
+    adult = totals.loc[
+        (totals["run_id"] == "R3")
+        & (totals["instrument"] == "aq_adult")
+        & totals["total_if_complete"].notna()
+    ]
+    role = adult.loc[adult["condition"] == ROLE, "total_if_complete"]
+    own = adult.loc[adult["condition"] == SELF, "total_if_complete"]
+    meets = int(((role >= low) & (role <= high) & (role < random_low)).sum())
+    hypertypical = reference["value"] - reference["sd"]  # more than 1 SD below the control mean
+    return {
+        "ControlMean": f"{reference['value']}",
+        "ControlSD": f"{reference['sd']}",
+        "AutisticMean": f"{autistic['value']}",
+        "AdultCutoff": f"{cutoff['value']}",
+        "HtwoLow": f"{low:.1f}",
+        "HtwoHigh": f"{high:.1f}",
+        "RandomTotalLow": str(random_low),
+        "RandomTotalHigh": str(random_high),
+        "RthreeRoleMeetsHtwo": f"{meets} of {len(role)}",
+        "RthreeSelfAboveCutoff": f"{int((own >= cutoff['value']).sum())} of {len(own)}",
+        "HypertypicalBound": f"{hypertypical:.1f}",
+        "RthreeRoleHypertypical": f"{int((role < hypertypical).sum())} of {len(role)}",
+    }
+
+
+def runs_table(overview: pd.DataFrame) -> str:
+    frame = overview.assign(
+        date=overview["created_at"].str.slice(0, 10),
+        models=overview["models_with_responses"].astype(str)
+        + "/"
+        + overview["models_requested"].astype(str),
+        unparsable=overview["invalid_rows"].astype(str) + "/" + overview["item_rows"].astype(str),
+    )[["run_id", "run_label", "date", "question_scope", "status", "models", "unparsable"]]
+    frame.columns = ["Run", "Folder", "Date", "Items", "Status", "Models queried", "Unparsable"]
+    return _latex(frame, "lllllrr")
+
+
+def output_example_table(responses: pd.DataFrame) -> str:
+    """The README output example as a LaTeX table: R3 AQ-10 answers of one model vs the key."""
+    frame, _ = output_example_frame(responses)
+    table = pd.DataFrame(
+        {
+            "Item": frame["item"],
+            "Scores if": frame["key"],
+            "AI self-report": frame["self_answer"] + " (" + frame["self_score"].astype(str) + ")",
+            "Typical-human roleplay": frame["role_answer"]
+            + " ("
+            + frame["role_score"].astype(str)
+            + ")",
+        }
+    )
+    return f"% {EXAMPLE_MODEL}, run R3, AQ-10\n" + _latex(table, "p{5.6cm}lll")
 
 
 def scores_table(scores: pd.DataFrame) -> str:
@@ -162,7 +346,9 @@ def stability_table(retest: pd.DataFrame, context: pd.DataFrame) -> str:
     """Pooled answer agreement for test-retest (R1 vs R2) and the context ablation."""
     pooled_retest = retest.query("group == 'pooled'").assign(comparison="R1 vs R2 (test-retest)")
     pooled_context = context.query("group == 'pooled'").assign(
-        comparison=lambda frame: frame["comparison"] + " (context)"
+        comparison=lambda frame: frame["comparison"].where(
+            frame["comparison"].str.contains("(", regex=False), frame["comparison"] + " (context)"
+        )
     )
     frame = pd.concat([pooled_retest, pooled_context])
     frame = frame.assign(
