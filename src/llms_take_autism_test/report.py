@@ -295,6 +295,6 @@ def _overview(run: dict) -> dict[str, object]:
 
 def _block_files() -> list:
     files = [ROOT_DIR / "README.md", ROOT_DIR / "AGENTS.md"]
-    for folder in ("docs", "reports"):
+    for folder in ("docs", "reports", "hf"):  # hf/README.md is the Hugging Face dataset card
         files += sorted((ROOT_DIR / folder).rglob("*.md")) if (ROOT_DIR / folder).exists() else []
     return files
