@@ -18,7 +18,7 @@ It then scores the answers with the official keys and rebuilds every table, figu
 
 **This is not a diagnosis.** AQ scores of a language model say how it answers a human questionnaire. They do not show that a model has, or lacks, autistic traits.
 
-Author: Libor "Burny" Burian (Hypercurious Lab). Paper: [reports/paper.pdf](reports/paper.pdf). Interactive results: <https://burnycoder.github.io/llms-take-autism-test/>.
+Author: Libor "Burny" Burian (Hypercurious Lab). Paper: [reports/paper.pdf](reports/paper.pdf). Interactive results: <https://burnycoder.github.io/llms-take-autism-test/>. Dataset: [Hugging Face](https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test) (in the [collection](https://huggingface.co/collections/BurnyCoder/llms-take-an-autism-test-6b197f535888c954ecad276c)).
 
 ## Highlights
 
@@ -598,6 +598,7 @@ All options: [docs/usage.md](docs/usage.md).
 - Response-free baselines, human norms, test-retest and request-context comparisons, output-failure classification.
 - One offline command that regenerates tables, figures, the GIF, README/docs blocks, the website data and the NeurIPS-style paper, byte-identically.
 - Interactive results website (Plotly.js, deployed to GitHub Pages by `.github/workflows/pages.yml`): scores by run with intervals and baselines, every answer with item text and key, repeatability and context comparisons.
+- Hugging Face dataset ([BurnyCoder/llms-take-autism-test](https://huggingface.co/datasets/BurnyCoder/llms-take-autism-test)) with responses, raw completions, manifests, tables and figures; its card (`hf/README.md`) is filled by `reproduce`.
 
 ## Technologies
 
@@ -621,6 +622,7 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), [httpx](https://www.python-httpx.
 - `results/tables/`, `results/figures/`: cross-run tables and figures written by `reproduce`.
 - `paper/`: `paper.tex`, `references.bib`, `neurips.sty`, `generated/` macros and tables.
 - `site/`: the interactive results page; `site/data/results.json` is written by `reproduce`.
+- `hf/README.md`: the Hugging Face dataset card, with generated blocks.
 - `reports/`: preregistration, run matrix, literature and SOTA reviews, red-team reviews, experiment reports, `paper.pdf`.
 - `docs/`: methodology, usage, results, architecture, glossary.
 - `logs/`: timestamped run and reproduce logs.
@@ -642,7 +644,6 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), [httpx](https://www.python-httpx.
 - [ ] Cluster bootstrap over models and items, and a mixed model for H1.
 - [ ] First attempt as the primary data in the analysis; coverage sensitivity at 0.6 and 1.0; lenient-parser sensitivity.
 - [ ] Positive-control and placebo personas (R5, R5b); order permutations (R6); sampling (R7); item-by-item and unforced runs (R8, R9); contamination probes (R10).
-- [ ] Hugging Face dataset card for the raw completions and tables.
 
 ## Sources
 

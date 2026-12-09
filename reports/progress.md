@@ -13,6 +13,7 @@ Dates are when the work was done; run times are in the run manifests.
 | 2026-12-09 | Valid-only scoring, coverage, baselines, tests, resumable runner, metadata logging, `reproduce` | PRs #4, #5 |
 | 2026-12-09 | Red-team code and results review; fixes (duplicate ids, API-error sentinel, settings guard, Holm ties, context controls, figure and highlight caveats); NeurIPS-style paper from generated macros | PR #6 |
 | 2026-12-09 | README in the research format; docs and experiment reports | PR #7 |
-| 2026-12-09 | Interactive results website (`site/`, data from `reproduce`) and GitHub Pages workflow | this change |
+| 2026-12-09 | Interactive results website (`site/`, data from `reproduce`) and GitHub Pages workflow | PR #8 |
+| 2026-12-09 | Hugging Face dataset with a generated card, in one collection | this change |
 
 Next steps: [plan.md](plan.md).
