@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from llms_take_autism_test import blocks, figures, paper_inputs
+from llms_take_autism_test import blocks, figures, paper_inputs, website
 from llms_take_autism_test.analysis import analyze_run
 from llms_take_autism_test.baselines import human_norm_rows, item_keys, response_free_baselines
 from llms_take_autism_test.config import (
@@ -85,6 +85,8 @@ def reproduce(build_pdf: bool = True) -> None:
         if unknown:  # a typo or removed block would otherwise keep stale numbers forever
             raise RuntimeError(f"{path} has unknown generated blocks: {unknown}")
     paper_inputs.write_all(runs, tables)
+    website.write_site_data(runs, tables, ROOT_DIR / "site" / "data" / "results.json")
+    LOGGER.info("Wrote site/data/results.json for the results website")
     if build_pdf:
         pdf = compile_paper()
         shutil.copy2(pdf, ensure_dir(ROOT_DIR / "reports") / "paper.pdf")
