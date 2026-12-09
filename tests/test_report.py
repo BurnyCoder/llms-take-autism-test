@@ -19,3 +19,17 @@ def test_totals_only_for_complete_full_instruments() -> None:
     totals = _with_totals(frame)["total_if_complete"]
     assert totals.iloc[0] == 7
     assert totals.iloc[1:].isna().all()
+
+
+def test_paper_macros_are_valid_latex_names() -> None:
+    # LaTeX command names may only contain letters; every macro must also have a value.
+    import re
+
+    from llms_take_autism_test.paper_inputs import numbers
+    from llms_take_autism_test.report import TABLES_DIR
+
+    tables = {path.stem: pd.read_csv(path) for path in TABLES_DIR.glob("*.csv")}
+    lines = numbers(tables).splitlines()[1:]
+    assert lines
+    for line in lines:
+        assert re.fullmatch(r"\\newcommand\{\\[A-Za-z]+\}\{[^{}]+\}", line), line
