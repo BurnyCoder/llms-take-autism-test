@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import pandas as pd
 
-from llms_take_autism_test.config import CONDITION_LABELS, HUMAN_NORMS, RUNS_DIR
+from llms_take_autism_test.config import (
+    CONDITION_LABELS,
+    HUMAN_NORMS,
+    INSTRUMENT_ITEM_COUNTS,
+    RUNS_DIR,
+)
 from llms_take_autism_test.generated_blocks import markdown_table
 from llms_take_autism_test.prompting import build_messages
 from llms_take_autism_test.sources import load_question_banks
@@ -124,10 +129,12 @@ def full_aq_totals(by_instrument: pd.DataFrame) -> str:
                 "Model": model,
                 "Condition": SHORT[condition],
                 "AQ-10 total (/10; referral cutoff ≥ 6)": _total(
-                    totals.get("aq10"), coverage.get("aq10"), 10
+                    totals.get("aq10"), coverage.get("aq10"), INSTRUMENT_ITEM_COUNTS["aq10"]
                 ),
                 "Adult AQ total (/50; cutoff ≥ 32)": _total(
-                    totals.get("aq_adult"), coverage.get("aq_adult"), 50
+                    totals.get("aq_adult"),
+                    coverage.get("aq_adult"),
+                    INSTRUMENT_ITEM_COUNTS["aq_adult"],
                 ),
             }
         )

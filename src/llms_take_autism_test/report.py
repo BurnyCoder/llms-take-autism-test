@@ -21,7 +21,14 @@ import pandas as pd
 from llms_take_autism_test import blocks, figures, paper_inputs
 from llms_take_autism_test.analysis import analyze_run
 from llms_take_autism_test.baselines import human_norm_rows, item_keys, response_free_baselines
-from llms_take_autism_test.config import LOGS_DIR, RESULTS_DIR, ROOT_DIR, RUN_IDS, RUNS_DIR
+from llms_take_autism_test.config import (
+    INSTRUMENT_ITEM_COUNTS,
+    LOGS_DIR,
+    RESULTS_DIR,
+    ROOT_DIR,
+    RUN_IDS,
+    RUNS_DIR,
+)
 from llms_take_autism_test.generated_blocks import update_file
 from llms_take_autism_test.paper import compile_paper
 from llms_take_autism_test.runner import rescore_from_raw
@@ -157,8 +164,9 @@ def _pairs(runs: dict, tagged: dict) -> list[tuple[dict, dict]]:
 
 
 def _with_totals(frame: pd.DataFrame) -> pd.DataFrame:
-    """Raw instrument totals, defined only when every item of the instrument parsed."""
-    complete = frame["valid_items"] == frame["item_count"]
+    """Raw instrument totals, defined only when the full instrument was asked and all parsed."""
+    full_length = frame["instrument"].map(INSTRUMENT_ITEM_COUNTS)
+    complete = (frame["item_count"] == full_length) & (frame["valid_items"] == full_length)
     return frame.assign(total_if_complete=frame["raw_score"].where(complete))
 
 

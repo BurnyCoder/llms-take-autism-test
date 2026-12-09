@@ -34,6 +34,8 @@ AQ_ADULT_SCORING_URL = "https://docs.autismresearchcentre.com/tests/AQ_Scoring_K
 AQ_ADULT_PAGE_URL = "https://www.autismresearchcentre.com/tests/autism-spectrum-quotient-aq-adult/"
 AQ10_INSTRUMENT = "aq10"
 AQ_ADULT_INSTRUMENT = "aq_adult"
+# Number of items in each complete instrument; totals and human norms apply only at this length.
+INSTRUMENT_ITEM_COUNTS = {AQ10_INSTRUMENT: 10, AQ_ADULT_INSTRUMENT: 50}
 
 AQ10_ITEM_TEXT = {
     1: "I often notice small sounds when others do not",
